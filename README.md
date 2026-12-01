@@ -166,3 +166,7 @@ tests/         unit and integration tests (no model calls)
 
 The architecture builds on patterns from Ed Donner's *AI FDE: The Forward Deployed Engineer & Agentic AI
 Architect* course. The domain, data, documents and code here are my own.
+
+## License
+
+[MIT](LICENSE)
