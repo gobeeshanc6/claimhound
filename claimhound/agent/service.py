@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
+from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import build_claim_graph
 from claimhound.config import settings
 from claimhound.llm import chat_model
@@ -48,18 +49,26 @@ def run_config(thread_id: str) -> RunnableConfig:
     )
 
 
-def create_service(graph: CompiledStateGraph | None = None) -> FastAPI:
+class DispatchIn(BaseModel):
+    dispatch_id: str
+    max_agents: int = 10
+
+
+def create_service(
+    graph: CompiledStateGraph | None = None, api: ClaimsAPI | None = None
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        if graph is not None:
-            app.state.graph = graph
+        if graph is not None and api is not None:
+            app.state.graph, app.state.api = graph, api
             yield
             return
         config = settings()
         with open_checkpointer(config) as saver:
+            app.state.api = ClaimsAPI.from_settings(config)
             app.state.graph = build_claim_graph(
                 chat_model(config),
-                ClaimsAPI.from_settings(config),
+                app.state.api,
                 max_steps=config.agent_max_steps,
                 checkpointer=saver,
             )
@@ -84,7 +93,24 @@ def create_service(graph: CompiledStateGraph | None = None) -> FastAPI:
         )
         return {"thread_id": thread_id, "status": "resuming"}
 
+    @service.post("/dispatches", status_code=202)
+    def dispatch(body: DispatchIn, background: BackgroundTasks) -> dict[str, str]:
+        background.add_task(_dispatch, service.state.graph, service.state.api, body)
+        return {"dispatch_id": body.dispatch_id, "status": "working"}
+
     return service
+
+
+def _dispatch(graph: CompiledStateGraph, api: ClaimsAPI, body: DispatchIn) -> None:
+    summary: dict[str, Any]
+    try:
+        dispatcher = build_dispatcher(graph, api, settings().agent_max_steps)
+        state = dispatcher.invoke({}, dispatch_config(body.max_agents))
+        summary = {**state["summary"], "results": state.get("results", [])}
+    except Exception as failure:
+        log.exception("Dispatch %s failed", body.dispatch_id)
+        summary = {"error": f"{type(failure).__name__}: {failure}"}
+    api.finish_dispatch(body.dispatch_id, summary)
 
 
 def _invoke(graph: CompiledStateGraph, payload: Any, thread_id: str) -> None:

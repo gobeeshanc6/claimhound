@@ -21,6 +21,7 @@ from langgraph.types import Command
 
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
+from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import build_claim_graph
 from claimhound.agent.service import run_config
 from claimhound.config import settings
@@ -32,6 +33,9 @@ def main() -> None:
     parser.add_argument("claims", nargs="*", help="claim ids, e.g. CLM-2001")
     parser.add_argument("--all", action="store_true", help="assess every claim in the queue")
     parser.add_argument("--local", action="store_true", help="run the backend in this process")
+    parser.add_argument(
+        "--agents", type=int, default=1, help="claim agents working at once (max 25)"
+    )
     parser.add_argument("--model", help="OpenRouter model id (default: CLAIMHOUND_AGENT_MODEL)")
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--sign-off", metavar="CLAIM", help="sign off a paused claim's payout")
@@ -65,6 +69,16 @@ def main() -> None:
         claim_ids = args.claims or ([c["id"] for c in api.queue()] if args.all else [])
         if not claim_ids:
             parser.error("name some claims, pass --all, or review one with --sign-off/--send-back")
+        if args.agents > 1:
+            dispatcher = build_dispatcher(graph, api, config.agent_max_steps)
+            state = dispatcher.invoke({"claim_ids": claim_ids}, dispatch_config(args.agents))
+            for result in sorted(state.get("results", []), key=lambda r: r["claim_id"]):
+                print(
+                    f"{result['claim_id']}  {result['status']:<20} {result['seconds']:5.1f}s"
+                    f"{'  ' + result['error'] if result['error'] else ''}"
+                )
+            print(state["summary"])
+            return
         for claim_id in claim_ids:
             started = time.perf_counter()
             thread_id = f"{claim_id}-{uuid.uuid4().hex[:8]}"

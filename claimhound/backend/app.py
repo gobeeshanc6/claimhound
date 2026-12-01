@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Connection, Engine
 
-from claimhound.backend import evals, service
+from claimhound.backend import dispatches, evals, service
 from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
@@ -126,6 +126,33 @@ def create_app(
             outcome = service.send_back(conn, claim_id, body)
         _resume_agent(request, background, outcome, body)
         return outcome
+
+    @app.get("/api/dispatches")
+    def recent_dispatches(conn: Conn) -> list[dispatches.Dispatch]:
+        return dispatches.recent(conn)
+
+    @app.post("/api/dispatches", status_code=202)
+    def dispatch(request: Request, body: dispatches.DispatchIn) -> dispatches.Dispatch:
+        link: AgentLink | None = request.app.state.agent_link
+        if link is None:
+            raise HTTPException(status_code=503, detail="The agent service is not configured.")
+        with request.app.state.engine.begin() as conn:
+            started = dispatches.start(conn, body)
+        try:
+            link.dispatch(started.id, started.max_agents)
+        except Exception as error:  # the agent service is down: don't leave a dispatch "running"
+            with request.app.state.engine.begin() as conn:
+                dispatches.abandon(conn, started.id, f"The agent service did not respond: {error}")
+            raise HTTPException(
+                status_code=503, detail="The agent service did not respond."
+            ) from None
+        return started
+
+    @app.post("/api/dispatches/{dispatch_id}/finish")
+    def finish_dispatch(
+        conn: Conn, _: Agent, dispatch_id: str, body: dispatches.DispatchFinish
+    ) -> dispatches.Dispatch:
+        return dispatches.finish(conn, dispatch_id, body)
 
     @app.get("/api/evals")
     def eval_runs(conn: Conn) -> list[evals.EvalRun]:

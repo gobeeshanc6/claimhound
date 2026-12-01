@@ -22,7 +22,7 @@ export default function App() {
   ) : route.startsWith('#/evals') ? (
     <EvalsPage />
   ) : (
-    <QueuePage />
+    <QueuePage handler={handler} />
   )
 
   return (

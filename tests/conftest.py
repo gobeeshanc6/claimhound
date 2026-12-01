@@ -35,6 +35,9 @@ class RecordingLink:
     def resume(self, thread_id: str, review: dict[str, Any]) -> None:
         self.resumed.append((thread_id, review))
 
+    def dispatch(self, dispatch_id: str, max_agents: int) -> None:
+        self.dispatched = (dispatch_id, max_agents)
+
 
 @pytest.fixture
 def agent_link() -> RecordingLink:

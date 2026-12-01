@@ -163,6 +163,17 @@ export interface EvalRun {
   items: EvalItem[]
 }
 
+export interface Dispatch {
+  id: string
+  requested_by: string
+  max_agents: number
+  claims: number
+  status: 'running' | 'finished'
+  summary: { claims?: number; statuses?: Record<string, number>; error?: string } | null
+  started_at: string | null
+  finished_at: string | null
+}
+
 export class ApiError extends Error {}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -184,6 +195,12 @@ export const api = {
   assess: (id: string) => request<{ thread_id: string }>(`/api/claims/${id}/assess`, { method: 'POST' }),
   signOff: (id: string, handler: string, note: string) =>
     request(`/api/claims/${id}/sign-off`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+  dispatches: () => request<Dispatch[]>('/api/dispatches'),
+  dispatch: (requestedBy: string, maxAgents: number) =>
+    request<Dispatch>('/api/dispatches', {
+      method: 'POST',
+      body: JSON.stringify({ requested_by: requestedBy, max_agents: maxAgents }),
+    }),
   evals: () => request<EvalRun[]>('/api/evals'),
   evalRun: (id: string) => request<EvalRun>(`/api/evals/${id}`),
   sendBack: (id: string, handler: string, note: string) =>

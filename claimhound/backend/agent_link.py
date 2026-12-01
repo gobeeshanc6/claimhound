@@ -15,6 +15,8 @@ class AgentLink(Protocol):
 
     def resume(self, thread_id: str, review: dict[str, Any]) -> None: ...
 
+    def dispatch(self, dispatch_id: str, max_agents: int) -> None: ...
+
 
 class HTTPAgentLink:
     """Posts the review to the agent service, which resumes the paused graph from its checkpoint."""
@@ -38,3 +40,12 @@ class HTTPAgentLink:
             # The review is already recorded and any payment made; the paused graph can be
             # resumed later. Losing the notification must never undo the handler's decision.
             log.warning("Could not resume agent thread %s: %s", thread_id, error)
+
+    def dispatch(self, dispatch_id: str, max_agents: int) -> None:
+        """Ask the agent service to work the queue with up to `max_agents` claim agents at once."""
+        response = httpx.post(
+            f"{self.base_url}/dispatches",
+            json={"dispatch_id": dispatch_id, "max_agents": max_agents},
+            timeout=10.0,
+        )
+        response.raise_for_status()

@@ -160,3 +160,7 @@ code { font-size: 0.85em; background: var(--grey-soft); padding: 0.1rem 0.35rem;
 .tile-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tile-note { font-size: 0.8rem; }
 .toggle { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; color: var(--muted); }
+
+.dispatch { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.dispatch > span:first-child { margin-right: auto; }
+.agents { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.9rem; }

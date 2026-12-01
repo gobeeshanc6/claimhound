@@ -54,6 +54,11 @@ class ClaimsAPI:
     def finish_eval(self, run_id: str, claims: list[dict[str, Any]]) -> dict[str, Any]:
         return self._call("POST", f"/api/evals/{run_id}/finish", json={"claims": claims})
 
+    def finish_dispatch(self, dispatch_id: str, summary: dict[str, Any]) -> dict[str, Any]:
+        return self._call(
+            "POST", f"/api/dispatches/{dispatch_id}/finish", json={"summary": summary}
+        )
+
     def regrade_eval(self, run_id: str) -> dict[str, Any]:
         return self._call("POST", f"/api/evals/{run_id}/regrade")
 

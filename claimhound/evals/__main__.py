@@ -12,17 +12,13 @@ has an LLM judge grade each explanation; this prints the measures and the misses
 from __future__ import annotations
 
 import argparse
-import time
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from langchain_core.callbacks import UsageMetadataCallbackHandler
-from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph.state import CompiledStateGraph
 
 from claimhound.agent.__main__ import local_api
 from claimhound.agent.client import ClaimsAPI
+from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import build_claim_graph
 from claimhound.config import settings
 from claimhound.evals.pricing import cost
@@ -33,7 +29,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the ClaimHound agent.")
     parser.add_argument("--set", default="eval", choices=["eval", "held_out"])
     parser.add_argument("--model", help="OpenRouter model id (default: CLAIMHOUND_AGENT_MODEL)")
-    parser.add_argument("--workers", type=int, default=8, help="claims assessed at once")
+    parser.add_argument(
+        "--workers", type=int, default=10, help="claim agents working at once (max 25)"
+    )
     parser.add_argument("--limit", type=int, help="only the first N claims of the set")
     parser.add_argument("--local", action="store_true", help="run the backend in this process")
     parser.add_argument("--regrade", metavar="RUN", help="score and judge a finished run again")
@@ -55,42 +53,30 @@ def main() -> None:
         max_steps=config.agent_max_steps,
         checkpointer=InMemorySaver(),
     )
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        telemetry = list(pool.map(lambda claim_id: assess(graph, claim_id, model), claim_ids))
+    dispatcher = build_dispatcher(graph, api, config.agent_max_steps)
+    state = dispatcher.invoke({"claim_ids": claim_ids}, dispatch_config(args.workers))
 
-    run = api.finish_eval(started["run_id"], telemetry)
+    run = api.finish_eval(started["run_id"], [telemetry(result) for result in state["results"]])
     report(run)
 
 
-def assess(graph: CompiledStateGraph, claim_id: str, model: str) -> dict[str, Any]:
-    usage = UsageMetadataCallbackHandler()
-    config = RunnableConfig(
-        configurable={"thread_id": claim_id},
-        callbacks=[usage],
-        recursion_limit=4 * settings().agent_max_steps,
-    )
-    started = time.perf_counter()
-    error, steps = None, 0
-    try:
-        state = graph.invoke({"claim_id": claim_id}, config)
-        steps = state.get("steps", 0)
-    except Exception as failure:  # one claim failing is a result to report, not a reason to stop
-        error = f"{type(failure).__name__}: {failure}"
-    tokens_in = sum(u.get("input_tokens", 0) for u in usage.usage_metadata.values())
-    tokens_out = sum(u.get("output_tokens", 0) for u in usage.usage_metadata.values())
-    seconds = round(time.perf_counter() - started, 1)
+def telemetry(result: dict[str, Any]) -> dict[str, Any]:
+    """What the backend records about one claim's run: time, tokens and what they cost."""
+    tokens_in = sum(t["input"] for t in result["tokens"].values())
+    tokens_out = sum(t["output"] for t in result["tokens"].values())
+    spent = sum(cost(model, t["input"], t["output"]) for model, t in result["tokens"].items())
     print(
-        f"  {claim_id}  {seconds:5.1f}s  {steps:>2} steps{'  ' + error if error else ''}",
-        flush=True,
+        f"  {result['claim_id']}  {result['seconds']:5.1f}s  {result['steps']:>2} steps  "
+        f"{result['status']}{'  ' + result['error'] if result['error'] else ''}"
     )
     return {
-        "claim_id": claim_id,
-        "seconds": seconds,
+        "claim_id": result["claim_id"],
+        "seconds": result["seconds"],
         "input_tokens": tokens_in,
         "output_tokens": tokens_out,
-        "cost_usd": str(cost(model, tokens_in, tokens_out)),
-        "steps": steps,
-        "error": error,
+        "cost_usd": str(spent),
+        "steps": result["steps"],
+        "error": result["error"],
     }
 
 

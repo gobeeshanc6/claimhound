@@ -35,10 +35,12 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] Results: 100% accuracy on both sets with Claude Haiku 5.5 ([docs/EVALS.md](EVALS.md))
 - [ ] Harder, more varied scenarios, and run-to-run noise measured before comparing versions
 
-## Phase 5: parallel dispatcher
+## Phase 5: parallel dispatcher ✅
 
-- [ ] A dispatcher graph that fans the queue out to up to 25 claim agents at once with `Send`
-- [ ] Runs tracked in the backend and started from the dashboard
+- [x] A dispatcher graph that fans the queue out to up to 25 claim agents at once with `Send` and `max_concurrency`
+- [x] Each claim in its own durable thread, so a pause for sign-off doesn't hold up the batch
+- [x] Dispatches tracked in the backend and started from the dashboard
+- [x] Evaluation runs use the same dispatcher
 
 ## Phase 6: MCP context layer and memory
 

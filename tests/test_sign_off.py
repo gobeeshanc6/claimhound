@@ -163,7 +163,7 @@ def test_agent_service_runs_and_resumes_a_claim(client: TestClient):
 
     saver = InMemorySaver()
     graph = build_claim_graph(approving_model(), ClaimsAPI(client), checkpointer=saver)
-    with TestClient(create_service(graph)) as service:
+    with TestClient(create_service(graph, ClaimsAPI(client))) as service:
         started = service.post(f"/claims/{CLAIM_ID}/runs")
         assert started.status_code == 202
         thread_id = started.json()["thread_id"]

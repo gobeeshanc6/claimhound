@@ -5,9 +5,9 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 4 of 10 are complete: the claim agent, payout engine and system of record, durable
-> human sign-off, the dashboard and evaluations. See the [roadmap](docs/PLAN.md) for what comes next: a
-> parallel dispatcher, an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
+> Status: phases 1 to 5 of 10 are complete: the claim agent, payout engine and system of record, durable
+> human sign-off, the dashboard, evaluations and a parallel dispatcher. See the [roadmap](docs/PLAN.md) for
+> what comes next: an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
 
 ## Results
 
@@ -69,6 +69,15 @@ flowchart LR
    a send-back, the agent reassesses with its whole investigation still in context plus the handler's
    note. The payment function itself refuses any payout above the limit that has no recorded
    sign-off.
+
+## Working the queue in parallel
+
+A dispatcher graph fans the queue out to up to **25 claim agents at once**. It uses LangGraph's `Send`,
+with `max_concurrency` capping how many work at the same time. Each claim runs in **its own durable
+thread**, started in a fresh context so it isn't absorbed into the dispatcher's run. A claim that pauses
+for sign-off doesn't hold up the batch, and a handler's review later resumes just that claim. A handler
+starts a dispatch from the dashboard by choosing how many agents to use. Evaluation runs use the same
+dispatcher.
 
 ## Design choices
 
@@ -151,7 +160,7 @@ Open http://127.0.0.1:5174 and assess claims from the queue. The agent also runs
 with the backend in-process and no servers:
 
 ```bash
-uv run -m claimhound.agent --local --all                                  # assess the queue
+uv run -m claimhound.agent --local --all --agents 10                      # 10 agents work the queue
 uv run -m claimhound.agent --local --sign-off CLM-2006 --handler "Priya"  # resume a paused claim
 uv run -m claimhound.agent --local --send-back CLM-2006 --handler "Priya" --note "Check the history"
 ```

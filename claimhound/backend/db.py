@@ -149,6 +149,19 @@ payments = Table(
 )
 
 
+dispatches = Table(
+    "dispatches",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("requested_by", String, nullable=False),
+    Column("max_agents", Integer, nullable=False),
+    Column("claims", Integer, nullable=False),
+    Column("status", String, nullable=False),  # running or finished
+    Column("summary", JSON),
+    Column("started_at", DateTime(timezone=True), server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True)),
+)
+
 eval_runs = Table(
     "eval_runs",
     metadata,
