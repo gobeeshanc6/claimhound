@@ -6,7 +6,7 @@ uv run uvicorn claimhound.backend.app:app --port 8010 --reload
 import secrets
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Connection, Engine
 
-from claimhound.backend import auth, dispatches, evals, service
+from claimhound.backend import auth, dispatches, evals, improvement, service
 from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
@@ -233,6 +233,79 @@ def create_app(
     ) -> dispatches.Dispatch:
         return dispatches.finish(conn, dispatch_id, body)
 
+    @app.get("/api/config")
+    def current_config(conn: Conn, _: Reader) -> improvement.AgentConfig:
+        return improvement.current(conn)
+
+    @app.get("/api/config/versions")
+    def config_versions(conn: Conn, _: Reader) -> list[improvement.AgentConfig]:
+        return improvement.versions(conn)
+
+    @app.get("/api/config/versions/{number}")
+    def config_version(conn: Conn, _: Reader, number: int) -> improvement.AgentConfig:
+        return improvement.version(conn, number)
+
+    @app.get("/api/improvement/rounds")
+    def improvement_rounds(conn: Conn, _: Reader) -> list[improvement.Round]:
+        return improvement.rounds(conn)
+
+    @app.post("/api/improvement/rounds", status_code=202)
+    def start_round(request: Request, who: Senior) -> improvement.Round:
+        link: AgentLink | None = request.app.state.agent_link
+        if link is None:
+            raise HTTPException(status_code=503, detail="The agent service is not configured.")
+        with request.app.state.engine.begin() as conn:
+            started = improvement.start_round(conn, who.name)
+        try:
+            link.improve(started.id)
+        except Exception as error:
+            with request.app.state.engine.begin() as conn:
+                improvement.finish_round(conn, started.id, "failed", {"error": str(error)})
+            raise HTTPException(
+                status_code=503, detail="The agent service did not respond."
+            ) from None
+        return started
+
+    @app.post("/api/improvement/rounds/{round_id}/thread")
+    def attach_thread(conn: Conn, _: Agent, round_id: str, body: ThreadIn) -> dict[str, str]:
+        improvement.attach_thread(conn, round_id, body.thread_id)
+        return {"round_id": round_id, "thread_id": body.thread_id}
+
+    @app.post("/api/improvement/rounds/{round_id}/proposal")
+    def propose(
+        conn: Conn, _: Agent, round_id: str, body: improvement.ProposalIn
+    ) -> improvement.AgentConfig:
+        return improvement.propose(conn, round_id, body)
+
+    @app.post("/api/improvement/rounds/{round_id}/review")
+    def review_proposal(
+        request: Request,
+        who: Senior,
+        round_id: str,
+        body: improvement.ReviewIn,
+        background: BackgroundTasks,
+    ) -> improvement.Round:
+        with request.app.state.engine.begin() as conn:
+            reviewed = improvement.review(conn, round_id, body, who.name)
+        link: AgentLink | None = request.app.state.agent_link
+        if link is not None and reviewed.thread_id:
+            background.add_task(
+                link.resume_improver,
+                reviewed.thread_id,
+                {"approve": body.approve, "note": body.note, "handler": who.name},
+            )
+        return reviewed
+
+    @app.post("/api/improvement/rounds/{round_id}/settle")
+    def settle_round(
+        conn: Conn, _: Agent, round_id: str, body: improvement.SettleIn
+    ) -> improvement.Round:
+        return improvement.settle(conn, round_id, body)
+
+    @app.post("/api/improvement/rounds/{round_id}/finish")
+    def finish_round(conn: Conn, _: Agent, round_id: str, body: RoundFinish) -> improvement.Round:
+        return improvement.finish_round(conn, round_id, body.outcome, body.verdict)
+
     @app.get("/api/evals")
     def eval_runs(conn: Conn, _: Reader) -> list[evals.EvalRun]:
         return evals.runs(conn)
@@ -243,7 +316,7 @@ def create_app(
 
     @app.post("/api/evals")
     def start_eval(conn: Conn, _: Agent, body: EvalStart) -> evals.EvalStarted:
-        return evals.start(conn, body.set, body.model, body.limit)
+        return evals.start(conn, body.set, body.model, body.limit, body.version)
 
     @app.post("/api/evals/{run_id}/finish")
     def finish_eval(
@@ -264,6 +337,16 @@ class EvalStart(BaseModel):
     set: Literal["eval", "held_out"]
     model: str
     limit: int | None = None  # the first N claims of the set, for a quick check
+    version: int | None = None  # the agent configuration evaluated; the current one by default
+
+
+class ThreadIn(BaseModel):
+    thread_id: str
+
+
+class RoundFinish(BaseModel):
+    outcome: Literal["rejected", "failed"]
+    verdict: dict[str, Any] | None = None
 
 
 class EvalFinish(BaseModel):

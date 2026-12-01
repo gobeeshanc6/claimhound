@@ -169,3 +169,6 @@ code { font-size: 0.85em; background: var(--grey-soft); padding: 0.1rem 0.35rem;
 .sign-in form { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 3rem; }
 .sign-in .button { margin-top: 1rem; }
 .small { font-size: 0.82rem; }
+.diff { white-space: pre-wrap; font-size: 0.8rem; background: var(--bg); padding: 0.75rem; border-radius: 8px; max-height: 24rem; overflow: auto; }
+.diff .added { background: var(--ok-soft); color: var(--ok); }
+.diff .removed { background: var(--red-soft); color: var(--red); }

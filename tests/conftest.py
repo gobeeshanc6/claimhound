@@ -47,6 +47,12 @@ class RecordingLink:
     def dispatch(self, dispatch_id: str, max_agents: int) -> None:
         self.dispatched = (dispatch_id, max_agents)
 
+    def improve(self, round_id: str) -> None:
+        self.improving = round_id
+
+    def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None:
+        self.improver_reviews = [*getattr(self, "improver_reviews", []), (thread_id, review)]
+
 
 @pytest.fixture
 def agent_link() -> RecordingLink:

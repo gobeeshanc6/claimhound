@@ -108,6 +108,12 @@ def test_a_handler_dispatches_the_queue_through_the_agent_service(engine):
         def resume(self, thread_id: str, review: dict) -> None:
             raise NotImplementedError
 
+        def improve(self, round_id: str) -> None:
+            raise NotImplementedError
+
+        def resume_improver(self, thread_id: str, review: dict) -> None:
+            raise NotImplementedError
+
         def dispatch(self, dispatch_id: str, max_agents: int) -> None:
             assert self.service is not None
             self.service.post(

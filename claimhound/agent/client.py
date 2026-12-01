@@ -48,9 +48,51 @@ class ClaimsAPI:
     def decide(self, claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", f"/api/claims/{claim_id}/decision", json=decision)
 
-    def start_eval(self, set_name: str, model: str, limit: int | None = None) -> dict[str, Any]:
+    def start_eval(
+        self, set_name: str, model: str, limit: int | None = None, version: int | None = None
+    ) -> dict[str, Any]:
         return self._call(
-            "POST", "/api/evals", json={"set": set_name, "model": model, "limit": limit}
+            "POST",
+            "/api/evals",
+            json={"set": set_name, "model": model, "limit": limit, "version": version},
+        )
+
+    def eval_runs(self) -> list[dict[str, Any]]:
+        return self._call("GET", "/api/evals")
+
+    def eval_run(self, run_id: str) -> dict[str, Any]:
+        return self._call("GET", f"/api/evals/{run_id}")
+
+    def config(self, version: int | None = None) -> dict[str, Any]:
+        """A version of the claim agent's configuration: the current one by default."""
+        if version is None:
+            return self._call("GET", "/api/config")
+        return self._call("GET", f"/api/config/versions/{version}")
+
+    def attach_round_thread(self, round_id: str, thread_id: str) -> dict[str, Any]:
+        return self._call(
+            "POST", f"/api/improvement/rounds/{round_id}/thread", json={"thread_id": thread_id}
+        )
+
+    def propose(self, round_id: str, proposal: dict[str, Any]) -> dict[str, Any]:
+        return self._call("POST", f"/api/improvement/rounds/{round_id}/proposal", json=proposal)
+
+    def settle_round(
+        self, round_id: str, keep: bool, verdict: dict[str, Any], cost: str
+    ) -> dict[str, Any]:
+        return self._call(
+            "POST",
+            f"/api/improvement/rounds/{round_id}/settle",
+            json={"keep": keep, "verdict": verdict, "cost_usd": cost},
+        )
+
+    def finish_round(
+        self, round_id: str, outcome: str, verdict: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        return self._call(
+            "POST",
+            f"/api/improvement/rounds/{round_id}/finish",
+            json={"outcome": outcome, "verdict": verdict},
         )
 
     def finish_eval(self, run_id: str, claims: list[dict[str, Any]]) -> dict[str, Any]:

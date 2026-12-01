@@ -36,6 +36,21 @@ class Settings(BaseSettings):
         default="anthropic/claude-haiku-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_SCREEN_MODEL"),
     )
+    improver_model: str = Field(
+        default="anthropic/claude-sonnet-5.5",
+        validation_alias=AliasChoices("CLAIMHOUND_IMPROVER_MODEL"),
+    )
+    # The models the improver may move the claim agent to.
+    improver_models: list[str] = [
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "deepseek/deepseek-v4.1-flash",
+        "google/gemini-3.5-flash-lite",
+    ]
+    # The most an improvement round may spend on model calls, evaluations included.
+    improver_budget_usd: float = Field(
+        default=2.0, validation_alias=AliasChoices("CLAIMHOUND_IMPROVER_BUDGET")
+    )
     judge_model: str = Field(
         default="anthropic/claude-sonnet-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_JUDGE_MODEL"),

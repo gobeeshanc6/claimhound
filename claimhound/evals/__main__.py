@@ -20,14 +20,15 @@ from claimhound.agent.__main__ import local_api
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import claim_graph_for
-from claimhound.config import settings
+from claimhound.config import Settings, settings
 from claimhound.evals.pricing import cost
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the ClaimHound agent.")
     parser.add_argument("--set", default="eval", choices=["eval", "held_out"])
-    parser.add_argument("--model", help="OpenRouter model id (default: CLAIMHOUND_AGENT_MODEL)")
+    parser.add_argument("--model", help="OpenRouter model id (default: the version's model)")
+    parser.add_argument("--version", type=int, help="the configuration version (default: current)")
     parser.add_argument(
         "--workers", type=int, default=10, help="claim agents working at once (max 25)"
     )
@@ -37,21 +38,38 @@ def main() -> None:
     args = parser.parse_args()
 
     config = settings()
-    model = args.model or config.agent_model
     api = local_api() if args.local else ClaimsAPI.from_settings(config)
     if args.regrade:
         report(api.regrade_eval(args.regrade))
         return
-    started = api.start_eval(args.set, model, args.limit)
+    report(
+        run_evaluation(api, config, args.set, args.workers, args.limit, args.model, args.version)
+    )
+
+
+def run_evaluation(
+    api: ClaimsAPI,
+    config: Settings,
+    set_name: str,
+    workers: int = 10,
+    limit: int | None = None,
+    model: str | None = None,
+    version: int | None = None,
+) -> dict[str, Any]:
+    """Evaluate a configuration version (the current one by default) on a labelled set."""
+    agent = api.config(version)
+    chosen: str = model or agent["model"]
+    started = api.start_eval(set_name, chosen, limit, agent["version"])
     claim_ids: list[str] = started["claim_ids"]
-    print(f"{started['run_id']}: {len(claim_ids)} claims from the {args.set} set on {model}")
-
-    graph = claim_graph_for(config, api, InMemorySaver(), model)
+    print(
+        f"{started['run_id']}: {len(claim_ids)} claims from the {set_name} set, "
+        f"version {agent['version']} on {chosen}",
+        flush=True,
+    )
+    graph = claim_graph_for(config, api, InMemorySaver(), chosen, agent["version"])
     dispatcher = build_dispatcher(graph, api, config.agent_max_steps)
-    state = dispatcher.invoke({"claim_ids": claim_ids}, dispatch_config(args.workers))
-
-    run = api.finish_eval(started["run_id"], [telemetry(result) for result in state["results"]])
-    report(run)
+    state = dispatcher.invoke({"claim_ids": claim_ids}, dispatch_config(workers))
+    return api.finish_eval(started["run_id"], [telemetry(result) for result in state["results"]])
 
 
 def telemetry(result: dict[str, Any]) -> dict[str, Any]:

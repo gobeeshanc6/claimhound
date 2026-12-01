@@ -42,6 +42,7 @@ class EvalRun(BaseModel):
     id: str
     set_name: str
     model: str
+    config_version: int | None = None
     status: str
     claims: int
     metrics: dict[str, Any] | None
@@ -50,14 +51,29 @@ class EvalRun(BaseModel):
     items: list[dict[str, Any]] = []
 
 
-def start(conn: Connection, set_name: str, model: str, limit: int | None = None) -> EvalStarted:
+def start(
+    conn: Connection,
+    set_name: str,
+    model: str,
+    limit: int | None = None,
+    config_version: int | None = None,
+) -> EvalStarted:
     if set_name not in SETS:
         raise Rejected(f"Evaluate the {' or '.join(SETS)} set, not {set_name!r}.")
     run_id = f"EV{uuid.uuid4().hex[:6].upper()}"
     copies = _copy_set(conn, set_name, run_id, limit)
+    if config_version is None:
+        config_version = conn.execute(
+            select(db.agent_configs.c.version).where(db.agent_configs.c.status == "current")
+        ).scalar()
     conn.execute(
         db.eval_runs.insert().values(
-            id=run_id, set_name=set_name, model=model, status="running", claims=len(copies)
+            id=run_id,
+            set_name=set_name,
+            model=model,
+            config_version=config_version,
+            status="running",
+            claims=len(copies),
         )
     )
     conn.execute(
@@ -264,6 +280,7 @@ def _run(row: Any) -> EvalRun:
         id=row.id,
         set_name=row.set_name,
         model=row.model,
+        config_version=row.config_version,
         status=row.status,
         claims=row.claims,
         metrics=row.metrics,

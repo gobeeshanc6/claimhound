@@ -54,11 +54,12 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] Handler sign-in with roles: only senior handlers can sign off above the limit
 - [x] Least privilege: the agent's key reaches only the agent's routes; claim data needs a handler or the agent
 
-## Phase 8: self-improvement
+## Phase 8: self-improvement ✅
 
-- [ ] Versioned agent configuration (instructions, model, reasoning effort)
-- [ ] An improver agent that proposes changes from the evaluation's misses, approved by a handler
-- [ ] Keep or roll back on the held-out set, by rules about noise and tolerance, within a spending limit
+- [x] Versioned agent configuration (instructions and model), with each version's reason, approver and held-out scores
+- [x] An improver agent that proposes changes from an evaluation's misses, approved or rejected (with a note) by a senior handler
+- [x] Keep or roll back on the held-out set, by rules about noise and tolerance, within a spending limit
+- [ ] A live improvement round (needs about $1.50 of model calls)
 
 ## Phase 9: Copilot
 

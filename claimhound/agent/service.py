@@ -25,6 +25,7 @@ from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import claim_graph_for
 from claimhound.config import settings
+from claimhound.improver.graph import improver_for
 
 log = logging.getLogger(__name__)
 
@@ -48,24 +49,33 @@ def run_config(thread_id: str) -> RunnableConfig:
     )
 
 
+class ImproverReview(BaseModel):
+    approve: bool
+    note: str = ""
+    handler: str = ""
+
+
 class DispatchIn(BaseModel):
     dispatch_id: str
     max_agents: int = 10
 
 
 def create_service(
-    graph: CompiledStateGraph | None = None, api: ClaimsAPI | None = None
+    graph: CompiledStateGraph | None = None,
+    api: ClaimsAPI | None = None,
+    improver: CompiledStateGraph | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if graph is not None and api is not None:
-            app.state.graph, app.state.api = graph, api
+            app.state.graph, app.state.api, app.state.improver = graph, api, improver
             yield
             return
         config = settings()
         with open_checkpointer(config) as saver:
             app.state.api = ClaimsAPI.from_settings(config)
             app.state.graph = claim_graph_for(config, app.state.api, saver)
+            app.state.improver = improver_for(config, app.state.api, saver)
             yield
 
     service = FastAPI(title="ClaimHound agent service", lifespan=lifespan)
@@ -84,6 +94,22 @@ def create_service(
     def resume(thread_id: str, review: ReviewIn, background: BackgroundTasks) -> dict[str, str]:
         background.add_task(
             _invoke, service.state.graph, Command(resume=review.model_dump()), thread_id
+        )
+        return {"thread_id": thread_id, "status": "resuming"}
+
+    @service.post("/improvement/{round_id}", status_code=202)
+    def improve(round_id: str, background: BackgroundTasks) -> dict[str, str]:
+        thread_id = f"{round_id}-{uuid.uuid4().hex[:8]}"
+        service.state.api.attach_round_thread(round_id, thread_id)
+        background.add_task(_invoke, service.state.improver, {"round_id": round_id}, thread_id)
+        return {"round_id": round_id, "thread_id": thread_id}
+
+    @service.post("/improvement/threads/{thread_id}/resume", status_code=202)
+    def resume_improver(
+        thread_id: str, review: ImproverReview, background: BackgroundTasks
+    ) -> dict[str, str]:
+        background.add_task(
+            _invoke, service.state.improver, Command(resume=review.model_dump()), thread_id
         )
         return {"thread_id": thread_id, "status": "resuming"}
 

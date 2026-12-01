@@ -5,10 +5,10 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 7 of 10 are complete: the claim agent, payout engine and system of record, durable
+> Status: phases 1 to 8 of 10 are built: the claim agent, payout engine and system of record, durable
 > human sign-off, the dashboard, evaluations, a parallel dispatcher, an MCP context layer with customer
-> memory, and security (injection screening, handler sign-in and roles). See the [roadmap](docs/PLAN.md)
-> for what comes next: a self-improving agent, a Copilot and AWS.
+> memory, security (injection screening, handler sign-in and roles) and a self-improving agent. See the
+> [roadmap](docs/PLAN.md) for what comes next: a Copilot and AWS.
 
 ## Results
 
@@ -107,6 +107,26 @@ An agent that can pay money and reads documents written by strangers has to be b
 - **Money moves only through code paths that check.** The backend takes every payout from a quote the
   payout engine produced. The payment function itself refuses anything above the limit without a
   recorded sign-off.
+
+## Self-improvement
+
+The claim agent's instructions and model are **versioned configuration**, not code. Each version records
+why it was proposed, who approved it and how it scored. An **improver agent** (a second hand-written
+LangGraph graph) runs improvement rounds:
+
+1. It evaluates the current version on the eval set and reads the measures, every miss, and every
+   explanation the judge marked down.
+2. It proposes a new version: full instructions plus a model from an allowed list, with its reasoning.
+   If the agent is already perfect, it aims for cheaper or faster.
+3. It pauses (`interrupt()`) for a **senior handler** to approve or reject the change, shown as a diff on
+   the dashboard. A rejection's note goes back to the improver, which proposes again.
+4. An approved version is evaluated twice on the **held-out set**, which the improver never sees.
+   [Code](claimhound/improver/rules.py) keeps it only if it is no worse on any measure and better on at
+   least one by more than that measure's noise. Otherwise it is rolled back.
+
+The improver cannot change the rule, the labels, the evaluation sets or its spending limit (default $2 a
+round, enforced before each evaluation). Run a round from the dashboard's **Improvement** page or with
+`uv run -m claimhound.improver --local`.
 
 ## Working the queue in parallel
 
@@ -225,6 +245,7 @@ claimhound/
   backend/     FastAPI system of record: tables, seed, service layer, routes
   agent/       the LangGraph claim graph, its tools, prompts, checkpoints, service and CLI
   evals/       scoring, the LLM judge, labels and the evaluation runner
+  improver/    the improver agent and the keep-or-roll-back rule
 dashboard/     the React dashboard
 context/       the governed documents themselves
 data/          the generated book of business and the labels

@@ -65,6 +65,7 @@ def build_claim_graph(
     checkpointer: Checkpointer = None,
     context: ContextClient | None = None,
     screen: Screen | None = None,
+    instructions: str = prompts.ASSESSOR,
 ) -> CompiledStateGraph:
     """The claim graph. `screen` checks the claim's documents for injected instructions first;
     production graphs always have one (see `claim_graph_for`)."""
@@ -92,7 +93,7 @@ def build_claim_graph(
         return "record" if state.get("proposal") else "investigate"
 
     def investigate(state: ClaimState) -> dict[str, Any]:
-        reply = investigator.invoke([SystemMessage(prompts.ASSESSOR), *state["messages"]])
+        reply = investigator.invoke([SystemMessage(instructions), *state["messages"]])
         return {"messages": [reply], "steps": state.get("steps", 0) + 1}
 
     def after_investigation(state: ClaimState) -> Literal["tools", "decide"]:
@@ -102,7 +103,7 @@ def build_claim_graph(
 
     def decide(state: ClaimState) -> dict[str, Any]:
         conversation = [
-            SystemMessage(prompts.ASSESSOR),
+            SystemMessage(instructions),
             *answered(state["messages"]),
             HumanMessage(prompts.DECIDE),
         ]
@@ -321,13 +322,20 @@ def memory_of(claim: dict[str, Any], proposal: dict[str, Any], outcome: dict[str
 
 
 def claim_graph_for(
-    settings: Settings, api: ClaimsAPI, checkpointer: Checkpointer, model: str | None = None
+    settings: Settings,
+    api: ClaimsAPI,
+    checkpointer: Checkpointer,
+    model: str | None = None,
+    version: int | None = None,
 ) -> CompiledStateGraph:
-    """The claim graph as it runs for real: the configured models, the injection screen, checkpoints."""
+    """The claim graph as it runs for real: a configuration version's instructions and model (the
+    current version unless told otherwise), the injection screen and checkpoints."""
+    config = api.config(version)
     return build_claim_graph(
-        chat_model(settings, model),
+        chat_model(settings, model or config["model"]),
         api,
         max_steps=settings.agent_max_steps,
         checkpointer=checkpointer,
         screen=make_screen(chat_model(settings, settings.screen_model, max_tokens=600)),
+        instructions=config["instructions"],
     )

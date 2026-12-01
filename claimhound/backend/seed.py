@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
+from claimhound.agent.prompts import ASSESSOR
 from claimhound.backend import db
 from claimhound.backend.auth import seed_handlers
 from claimhound.config import settings
@@ -33,6 +34,17 @@ def seed(
     db.metadata.create_all(engine)
     with engine.begin() as conn:
         seed_handlers(conn, handler_password or settings().handler_password)
+        conn.execute(
+            db.agent_configs.insert().values(
+                version=1,
+                instructions=ASSESSOR,
+                model=settings().agent_model,
+                status="current",
+                reason="The first version, written by hand.",
+                proposed_by="seed",
+                approved_by="seed",
+            )
+        )
         conn.execute(db.customers.insert(), book["customers"])
         conn.execute(db.pets.insert(), [_dates(pet, "date_of_birth") for pet in book["pets"]])
         conn.execute(

@@ -182,12 +182,45 @@ dispatches = Table(
     Column("finished_at", DateTime(timezone=True)),
 )
 
+agent_configs = Table(
+    "agent_configs",
+    metadata,
+    Column("version", Integer, primary_key=True),
+    Column("instructions", Text, nullable=False),
+    Column("model", String, nullable=False),
+    # current, proposed, rejected, rolled_back or superseded
+    Column("status", String, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("proposed_by", String, nullable=False),
+    Column("approved_by", String),
+    Column("verdict", JSON),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
+improvement_rounds = Table(
+    "improvement_rounds",
+    metadata,
+    Column("id", String, primary_key=True),
+    # running, awaiting_approval, evaluating or finished
+    Column("status", String, nullable=False),
+    Column("started_by", String, nullable=False),
+    Column("version", Integer),  # the version this round proposed
+    Column("thread_id", String),  # the improver's LangGraph thread, for resuming after review
+    Column("notes", JSON, nullable=False, default=list),  # handlers' notes on rejected proposals
+    Column("outcome", String),  # kept, rolled_back, rejected or failed
+    Column("verdict", JSON),
+    Column("cost_usd", String),
+    Column("started_at", DateTime(timezone=True), server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True)),
+)
+
 eval_runs = Table(
     "eval_runs",
     metadata,
     Column("id", String, primary_key=True),
     Column("set_name", String, nullable=False),
     Column("model", String, nullable=False),
+    Column("config_version", Integer),  # the agent configuration evaluated
     Column("status", String, nullable=False),  # running or finished
     Column("claims", Integer, nullable=False),
     Column("metrics", JSON),

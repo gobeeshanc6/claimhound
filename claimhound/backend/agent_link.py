@@ -17,6 +17,10 @@ class AgentLink(Protocol):
 
     def dispatch(self, dispatch_id: str, max_agents: int) -> None: ...
 
+    def improve(self, round_id: str) -> None: ...
+
+    def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None: ...
+
 
 class HTTPAgentLink:
     """Posts the review to the agent service, which resumes the paused graph from its checkpoint."""
@@ -49,3 +53,17 @@ class HTTPAgentLink:
             timeout=10.0,
         )
         response.raise_for_status()
+
+    def improve(self, round_id: str) -> None:
+        """Ask the agent service to run an improvement round."""
+        response = httpx.post(f"{self.base_url}/improvement/{round_id}", timeout=10.0)
+        response.raise_for_status()
+
+    def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None:
+        try:
+            response = httpx.post(
+                f"{self.base_url}/improvement/threads/{thread_id}/resume", json=review, timeout=10.0
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            log.warning("Could not resume improver thread %s: %s", thread_id, error)

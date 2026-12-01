@@ -4,6 +4,7 @@ import { useRoute } from './hooks'
 import { ClaimPage } from './pages/ClaimPage'
 import { EvalRunPage } from './pages/EvalRunPage'
 import { EvalsPage } from './pages/EvalsPage'
+import { ImprovementPage } from './pages/ImprovementPage'
 import { QueuePage } from './pages/QueuePage'
 import { SignInPage } from './pages/SignInPage'
 
@@ -36,6 +37,8 @@ export default function App() {
     <EvalRunPage key={evalRun[1]} id={evalRun[1]} />
   ) : route.startsWith('#/evals') ? (
     <EvalsPage />
+  ) : route.startsWith('#/improvement') ? (
+    <ImprovementPage handler={handler} />
   ) : (
     <QueuePage />
   )
@@ -48,8 +51,9 @@ export default function App() {
           ClaimHound <span className="muted">· Kibble Mutual claims</span>
         </a>
         <nav className="nav">
-          <a href="#/" className={route.startsWith('#/evals') ? '' : 'active'}>Queue</a>
+          <a href="#/" className={route === '#/' || route.startsWith('#/claims') ? 'active' : ''}>Queue</a>
           <a href="#/evals" className={route.startsWith('#/evals') ? 'active' : ''}>Evaluations</a>
+          <a href="#/improvement" className={route.startsWith('#/improvement') ? 'active' : ''}>Improvement</a>
         </nav>
         <div className="who">
           <span>

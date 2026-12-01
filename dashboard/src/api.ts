@@ -182,6 +182,34 @@ export interface Handler {
   role: 'handler' | 'senior'
 }
 
+export interface AgentConfig {
+  version: number
+  instructions: string
+  model: string
+  status: 'current' | 'proposed' | 'rejected' | 'rolled_back' | 'superseded'
+  reason: string
+  proposed_by: string
+  approved_by: string | null
+  verdict: { keep: boolean; reasons: string[] } | null
+  created_at: string | null
+  diff: string
+  held_out: EvalMetrics[]
+}
+
+export interface Round {
+  id: string
+  status: 'running' | 'awaiting_approval' | 'evaluating' | 'finished'
+  started_by: string
+  version: number | null
+  notes: string[]
+  outcome: 'kept' | 'rolled_back' | 'rejected' | 'failed' | null
+  verdict: { keep: boolean; reasons: string[] } | null
+  cost_usd: string | null
+  started_at: string | null
+  finished_at: string | null
+  proposal: AgentConfig | null
+}
+
 export class ApiError extends Error {}
 
 const TOKEN = 'claimhound.token'
@@ -229,6 +257,11 @@ export const api = {
   dispatches: () => request<Dispatch[]>('/api/dispatches'),
   dispatch: (maxAgents: number) =>
     request<Dispatch>('/api/dispatches', { method: 'POST', body: JSON.stringify({ max_agents: maxAgents }) }),
+  versions: () => request<AgentConfig[]>('/api/config/versions'),
+  rounds: () => request<Round[]>('/api/improvement/rounds'),
+  startRound: () => request<Round>('/api/improvement/rounds', { method: 'POST' }),
+  reviewRound: (id: string, approve: boolean, note: string) =>
+    request<Round>(`/api/improvement/rounds/${id}/review`, { method: 'POST', body: JSON.stringify({ approve, note }) }),
   evals: () => request<EvalRun[]>('/api/evals'),
   evalRun: (id: string) => request<EvalRun>(`/api/evals/${id}`),
   sendBack: (id: string, note: string) =>
