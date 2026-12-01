@@ -5,10 +5,10 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 6 of 10 are complete: the claim agent, payout engine and system of record, durable
-> human sign-off, the dashboard, evaluations, a parallel dispatcher and an MCP context layer with customer
-> memory. See the [roadmap](docs/PLAN.md) for what comes next: injection screening, a self-improving
-> agent, a Copilot and AWS.
+> Status: phases 1 to 7 of 10 are complete: the claim agent, payout engine and system of record, durable
+> human sign-off, the dashboard, evaluations, a parallel dispatcher, an MCP context layer with customer
+> memory, and security (injection screening, handler sign-in and roles). See the [roadmap](docs/PLAN.md)
+> for what comes next: a self-improving agent, a Copilot and AWS.
 
 ## Results
 
@@ -30,7 +30,9 @@ synthetic and the sets share scenarios. [How it's measured, and what the numbers
 flowchart LR
   subgraph agent["Claim agent (LangGraph StateGraph)"]
     direction LR
-    load --> investigate
+    load --> screen{{"injection screen"}}
+    screen -- "instructions found: refer (7.4)" --> record
+    screen --> investigate
     investigate <--> tools
     investigate --> decide --> check --> record
     record -- "over $1,000" --> sign_off["await sign-off<br/>(interrupt)"]
@@ -86,6 +88,25 @@ The agent also keeps a **memory for each customer**. After deciding a claim it w
 and when it assesses the customer's next claim it can recall them. For example, a customer whose dog
 had $4,000 of fracture repair earlier in the year gets a correct decline on their next claim, because
 the Accident Cover limit is used up.
+
+## Security
+
+An agent that can pay money and reads documents written by strangers has to be built defensively.
+
+- **Prompt-injection screen.** The claim graph's first node is a separate, narrow model call with no
+  tools. It reads every document in the claim (the owner's statement, vet notes, invoice and clinical
+  history) and flags any text that tries to instruct the assessor. A flagged claim is referred to a
+  handler under wording 7.4 **without the assessor ever reasoning over the injected text**. On all 104
+  claims the screen caught all 3 instructing claims with no false alarms on the other 101, at about
+  $0.0001 a claim (`uv run -m claimhound.evals.screening`).
+- **Least privilege.** The agent's API key can quote, decide and keep memories, and nothing else: it
+  cannot sign off, send back or start a dispatch. Handlers sign in with an email and password (scrypt
+  hashes, signed session tokens) and cannot call the agent's routes. Claim data needs one or the other.
+- **Roles.** Only senior handlers can sign off a payout above the approval limit. Any handler can send
+  one back. A review records the signed-in handler, whatever the request claims.
+- **Money moves only through code paths that check.** The backend takes every payout from a quote the
+  payout engine produced. The payment function itself refuses anything above the limit without a
+  recorded sign-off.
 
 ## Working the queue in parallel
 
@@ -173,13 +194,14 @@ uv run -m claimhound.backend.seed # load the book of business into SQLite
 uv run python scripts/dev.py      # backend :8010, agent :8090, MCP context :8020, dashboard :5174
 ```
 
-Open http://127.0.0.1:5174 and assess claims from the queue. The agent also runs from the command line,
+Open http://127.0.0.1:5174 and sign in as `priya.rahman@kibblemutual.example` (a senior handler) or
+`ben.okafor@kibblemutual.example`, with the password in `CLAIMHOUND_HANDLER_PASSWORD`. The agent also runs from the command line,
 with the backend in-process and no servers:
 
 ```bash
 uv run -m claimhound.agent --local --all --agents 10                      # 10 agents work the queue
-uv run -m claimhound.agent --local --sign-off CLM-2006 --handler "Priya"  # resume a paused claim
-uv run -m claimhound.agent --local --send-back CLM-2006 --handler "Priya" --note "Check the history"
+uv run -m claimhound.agent --local --sign-off CLM-2006                     # resume a paused claim
+uv run -m claimhound.agent --local --send-back CLM-2006 --note "Check the history"
 ```
 
 Any OpenRouter model that supports tool calling and structured outputs works. Set

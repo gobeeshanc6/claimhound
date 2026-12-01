@@ -175,13 +175,37 @@ export interface Dispatch {
   finished_at: string | null
 }
 
+export interface Handler {
+  id: string
+  name: string
+  email: string
+  role: 'handler' | 'senior'
+}
+
 export class ApiError extends Error {}
 
+const TOKEN = 'claimhound.token'
+
+export const session = {
+  token: () => localStorage.getItem(TOKEN),
+  save: (token: string) => localStorage.setItem(TOKEN, token),
+  clear: () => {
+    localStorage.removeItem(TOKEN)
+    window.dispatchEvent(new Event('signed-out'))
+  },
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = session.token()
   const response = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
   })
+  if (response.status === 401 && token) session.clear() // expired or revoked: sign in again
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new ApiError(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)
@@ -190,20 +214,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  signIn: (email: string, password: string) =>
+    request<{ token: string; handler: Handler }>('/api/auth/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request<Handler>('/api/auth/me'),
   claims: (status?: ClaimStatus) =>
     request<ClaimSummary[]>(`/api/claims${status ? `?status=${status}` : ''}`),
   claim: (id: string) => request<ClaimFile>(`/api/claims/${id}`),
   assess: (id: string) => request<{ thread_id: string }>(`/api/claims/${id}/assess`, { method: 'POST' }),
-  signOff: (id: string, handler: string, note: string) =>
-    request(`/api/claims/${id}/sign-off`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+  signOff: (id: string, note: string) =>
+    request(`/api/claims/${id}/sign-off`, { method: 'POST', body: JSON.stringify({ note }) }),
   dispatches: () => request<Dispatch[]>('/api/dispatches'),
-  dispatch: (requestedBy: string, maxAgents: number) =>
-    request<Dispatch>('/api/dispatches', {
-      method: 'POST',
-      body: JSON.stringify({ requested_by: requestedBy, max_agents: maxAgents }),
-    }),
+  dispatch: (maxAgents: number) =>
+    request<Dispatch>('/api/dispatches', { method: 'POST', body: JSON.stringify({ max_agents: maxAgents }) }),
   evals: () => request<EvalRun[]>('/api/evals'),
   evalRun: (id: string) => request<EvalRun>(`/api/evals/${id}`),
-  sendBack: (id: string, handler: string, note: string) =>
-    request(`/api/claims/${id}/send-back`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+  sendBack: (id: string, note: string) =>
+    request(`/api/claims/${id}/send-back`, { method: 'POST', body: JSON.stringify({ note }) }),
 }

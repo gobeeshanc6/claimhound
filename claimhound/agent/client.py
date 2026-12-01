@@ -18,7 +18,9 @@ class BackendRejected(Exception):
 class HTTPClient(Protocol):
     """An httpx.Client, or FastAPI's TestClient when the backend runs in-process."""
 
-    def request(self, method: str, url: str, *, params: Any = None, json: Any = None) -> Any: ...
+    def request(
+        self, method: str, url: str, *, params: Any = None, json: Any = None, headers: Any = None
+    ) -> Any: ...
 
 
 class ClaimsAPI:
@@ -67,6 +69,19 @@ class ClaimsAPI:
     def finish_dispatch(self, dispatch_id: str, summary: dict[str, Any]) -> dict[str, Any]:
         return self._call(
             "POST", f"/api/dispatches/{dispatch_id}/finish", json={"summary": summary}
+        )
+
+    def sign_in(self, email: str, password: str) -> dict[str, Any]:
+        """A handler's session, for the command line's review commands."""
+        return self._call("POST", "/api/auth/sign-in", json={"email": email, "password": password})
+
+    def review(self, claim_id: str, action: str, note: str, token: str) -> dict[str, Any]:
+        """Sign off or send back a claim as the signed-in handler (`action`: sign-off, send-back)."""
+        return self._call(
+            "POST",
+            f"/api/claims/{claim_id}/{action}",
+            json={"note": note},
+            headers={"Authorization": f"Bearer {token}"},
         )
 
     def regrade_eval(self, run_id: str) -> dict[str, Any]:

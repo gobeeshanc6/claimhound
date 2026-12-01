@@ -24,6 +24,16 @@ from sqlalchemy.pool import StaticPool
 
 metadata = MetaData()
 
+handlers = Table(
+    "handlers",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("email", String, nullable=False, unique=True),
+    Column("role", String, nullable=False),  # handler or senior
+    Column("password_hash", String, nullable=False),
+)
+
 customers = Table(
     "customers",
     metadata,

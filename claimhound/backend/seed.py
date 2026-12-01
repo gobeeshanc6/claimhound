@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from claimhound.backend import db
+from claimhound.backend.auth import seed_handlers
 from claimhound.config import settings
 
 BOOK = Path(__file__).resolve().parents[2] / "data" / "book.json"
@@ -22,11 +23,16 @@ def load_book(path: Path = BOOK) -> dict[str, list[dict[str, Any]]]:
     return json.loads(path.read_text())
 
 
-def seed(engine: Engine, book: dict[str, list[dict[str, Any]]] | None = None) -> None:
+def seed(
+    engine: Engine,
+    book: dict[str, list[dict[str, Any]]] | None = None,
+    handler_password: str | None = None,
+) -> None:
     book = book or load_book()
     db.metadata.drop_all(engine)
     db.metadata.create_all(engine)
     with engine.begin() as conn:
+        seed_handlers(conn, handler_password or settings().handler_password)
         conn.execute(db.customers.insert(), book["customers"])
         conn.execute(db.pets.insert(), [_dates(pet, "date_of_birth") for pet in book["pets"]])
         conn.execute(

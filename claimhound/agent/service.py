@@ -23,9 +23,8 @@ from pydantic import BaseModel
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
-from claimhound.agent.graph import build_claim_graph
+from claimhound.agent.graph import claim_graph_for
 from claimhound.config import settings
-from claimhound.llm import chat_model
 
 log = logging.getLogger(__name__)
 
@@ -66,12 +65,7 @@ def create_service(
         config = settings()
         with open_checkpointer(config) as saver:
             app.state.api = ClaimsAPI.from_settings(config)
-            app.state.graph = build_claim_graph(
-                chat_model(config),
-                app.state.api,
-                max_steps=config.agent_max_steps,
-                checkpointer=saver,
-            )
+            app.state.graph = claim_graph_for(config, app.state.api, saver)
             yield
 
     service = FastAPI(title="ClaimHound agent service", lifespan=lifespan)

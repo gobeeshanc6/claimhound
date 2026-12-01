@@ -19,10 +19,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 from claimhound.agent.__main__ import local_api
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
-from claimhound.agent.graph import build_claim_graph
+from claimhound.agent.graph import claim_graph_for
 from claimhound.config import settings
 from claimhound.evals.pricing import cost
-from claimhound.llm import chat_model
 
 
 def main() -> None:
@@ -47,12 +46,7 @@ def main() -> None:
     claim_ids: list[str] = started["claim_ids"]
     print(f"{started['run_id']}: {len(claim_ids)} claims from the {args.set} set on {model}")
 
-    graph = build_claim_graph(
-        chat_model(config, model),
-        api,
-        max_steps=config.agent_max_steps,
-        checkpointer=InMemorySaver(),
-    )
+    graph = claim_graph_for(config, api, InMemorySaver(), model)
     dispatcher = build_dispatcher(graph, api, config.agent_max_steps)
     state = dispatcher.invoke({"claim_ids": claim_ids}, dispatch_config(args.workers))
 

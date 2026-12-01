@@ -17,7 +17,7 @@ from langgraph.types import Command
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.graph import ClaimDecision, build_claim_graph
 from claimhound.domain.decisions import Decision
-from tests.conftest import RecordingLink
+from tests.conftest import HANDLER, RecordingLink, signed_in
 from tests.scripted import ScriptedModel, last_quote_id, tool_call
 
 LABELS = json.loads((Path(__file__).resolve().parents[1] / "data/labels/queue.json").read_text())
@@ -42,7 +42,9 @@ def approving_model() -> ScriptedModel:
 
 
 def pause(client: TestClient, checkpointer) -> dict:
-    graph = build_claim_graph(approving_model(), ClaimsAPI(client), checkpointer=checkpointer)
+    graph = build_claim_graph(
+        approving_model(), ClaimsAPI(client), checkpointer=checkpointer or InMemorySaver()
+    )
     return graph.invoke({"claim_id": CLAIM_ID}, THREAD)
 
 
@@ -81,7 +83,9 @@ def test_send_back_has_the_agent_decide_again_with_the_note(
     note = (
         "The surgery line looks like a duplicate of the consultation; decline it as pre-existing."
     )
-    client.post(f"/api/claims/{CLAIM_ID}/send-back", json={"handler": "Ben Okafor", "note": note})
+    client.post(
+        f"/api/claims/{CLAIM_ID}/send-back", json={"note": note}, headers=signed_in(client, HANDLER)
+    )
     assert client.get(f"/api/claims/{CLAIM_ID}").json()["status"] == "received"
 
     second_look = ScriptedModel(

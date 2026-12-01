@@ -1,17 +1,32 @@
 import { useEffect, useState } from 'react'
+import { api, session, type Handler } from './api'
 import { useRoute } from './hooks'
 import { ClaimPage } from './pages/ClaimPage'
 import { EvalRunPage } from './pages/EvalRunPage'
 import { EvalsPage } from './pages/EvalsPage'
 import { QueuePage } from './pages/QueuePage'
-
-// Until handlers sign in (phase 7), the dashboard asks who is reviewing.
-const HANDLERS = ['Priya Rahman', 'Ben Okafor', 'Hana Mensah']
+import { SignInPage } from './pages/SignInPage'
 
 export default function App() {
   const route = useRoute()
-  const [handler, setHandler] = useState(() => localStorage.getItem('handler') ?? HANDLERS[0])
-  useEffect(() => localStorage.setItem('handler', handler), [handler])
+  const [handler, setHandler] = useState<Handler | null>(null)
+  const [checked, setChecked] = useState(!session.token())
+
+  useEffect(() => {
+    const signedOut = () => setHandler(null)
+    window.addEventListener('signed-out', signedOut)
+    if (session.token()) {
+      api
+        .me()
+        .then(setHandler)
+        .catch(() => session.clear())
+        .finally(() => setChecked(true))
+    }
+    return () => window.removeEventListener('signed-out', signedOut)
+  }, [])
+
+  if (!checked) return null
+  if (!handler) return <SignInPage onSignedIn={setHandler} />
 
   const claim = route.match(/^#\/claims\/([\w-]+)$/)
   const evalRun = route.match(/^#\/evals\/([\w-]+)$/)
@@ -22,7 +37,7 @@ export default function App() {
   ) : route.startsWith('#/evals') ? (
     <EvalsPage />
   ) : (
-    <QueuePage handler={handler} />
+    <QueuePage />
   )
 
   return (
@@ -36,14 +51,14 @@ export default function App() {
           <a href="#/" className={route.startsWith('#/evals') ? '' : 'active'}>Queue</a>
           <a href="#/evals" className={route.startsWith('#/evals') ? 'active' : ''}>Evaluations</a>
         </nav>
-        <label className="handler">
-          Reviewing as
-          <select value={handler} onChange={(event) => setHandler(event.target.value)}>
-            {HANDLERS.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
+        <div className="who">
+          <span>
+            {handler.name} <span className="muted">· {handler.role === 'senior' ? 'Senior handler' : 'Handler'}</span>
+          </span>
+          <button className="button small secondary" onClick={() => session.clear()}>
+            Sign out
+          </button>
+        </div>
       </header>
       {page}
     </>

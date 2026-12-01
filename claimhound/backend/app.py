@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Connection, Engine
 
-from claimhound.backend import dispatches, evals, service
+from claimhound.backend import auth, dispatches, evals, service
 from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
@@ -41,17 +41,66 @@ def connection(request: Request) -> Iterator[Connection]:
         yield conn
 
 
-def agent(request: Request, x_api_key: Annotated[str, Header()] = "") -> str:
+def _is_agent(request: Request, key: str) -> bool:
     expected = request.app.state.agent_api_key
-    if not expected or not secrets.compare_digest(x_api_key, expected):
+    return bool(expected) and secrets.compare_digest(key, expected)
+
+
+def _bearer(authorization: str) -> str:
+    scheme, _, token = authorization.partition(" ")
+    return token if scheme.lower() == "bearer" else ""
+
+
+def agent(request: Request, x_api_key: Annotated[str, Header()] = "") -> str:
+    """The claim agent: the only caller allowed to quote, decide and keep memories."""
+    if not _is_agent(request, x_api_key):
         raise HTTPException(status_code=401, detail="A valid agent API key is required.")
     return "agent"
+
+
+def handler(request: Request, authorization: Annotated[str, Header()] = "") -> auth.Handler:
+    """A signed-in claims handler."""
+    try:
+        return auth.handler_from_token(_bearer(authorization), request.app.state.secret)
+    except auth.AuthError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from None
+
+
+def senior(who: Annotated[auth.Handler, Depends(handler)]) -> auth.Handler:
+    """A senior handler: only they can sign off payouts above the approval limit."""
+    if not who.can_sign_off:
+        raise HTTPException(
+            status_code=403, detail="Only senior handlers can sign off payouts above the limit."
+        )
+    return who
+
+
+def reader(
+    request: Request,
+    x_api_key: Annotated[str, Header()] = "",
+    authorization: Annotated[str, Header()] = "",
+) -> str:
+    """Claim data is for the agent and signed-in handlers only: it holds customers' details."""
+    if _is_agent(request, x_api_key):
+        return "agent"
+    return handler(request, authorization).name
 
 
 DASHBOARD = Path(__file__).resolve().parents[2] / "dashboard" / "dist"
 
 Conn = Annotated[Connection, Depends(connection)]
 Agent = Annotated[str, Depends(agent)]
+Handler = Annotated[auth.Handler, Depends(handler)]
+Senior = Annotated[auth.Handler, Depends(senior)]
+Reader = Annotated[str, Depends(reader)]
+
+
+class ReviewBody(BaseModel):
+    note: str = ""
+
+
+class DispatchRequest(BaseModel):
+    max_agents: int = 10
 
 
 def create_app(
@@ -60,6 +109,7 @@ def create_app(
     agent_link: AgentLink | None = None,
     link_agent: bool = True,
     judge: Judge | None = None,
+    secret_key: str | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ClaimHound", summary="Kibble Mutual's claims system of record")
     app.state.engine = engine or make_engine(settings().database_url)
@@ -68,6 +118,7 @@ def create_app(
         agent_link = HTTPAgentLink(settings().agent_service_url)
     app.state.agent_link = agent_link
     app.state.judge = judge
+    app.state.secret = secret_key or settings().secret_key or secrets.token_hex(32)
 
     @app.exception_handler(service.NotFound)
     async def not_found(_: Request, error: service.NotFound) -> JSONResponse:
@@ -77,20 +128,34 @@ def create_app(
     async def rejected(_: Request, error: service.Rejected) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(error)})
 
+    @app.exception_handler(auth.AuthError)
+    async def unauthorised(_: Request, error: auth.AuthError) -> JSONResponse:
+        return JSONResponse(status_code=401, content={"detail": str(error)})
+
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.post("/api/auth/sign-in")
+    def sign_in(conn: Conn, request: Request, body: auth.SignIn) -> auth.Session:
+        return auth.sign_in(conn, body, request.app.state.secret)
+
+    @app.get("/api/auth/me")
+    def me(who: Handler) -> auth.Handler:
+        return who
+
     @app.get("/api/plans")
-    def plans() -> Schedule:
+    def plans(_: Reader) -> Schedule:
         return schedule()
 
     @app.get("/api/claims")
-    def claims(conn: Conn, set: str = "queue", status: str | None = None) -> list[ClaimSummary]:
+    def claims(
+        conn: Conn, _: Reader, set: str = "queue", status: str | None = None
+    ) -> list[ClaimSummary]:
         return service.list_claims(conn, set_name=set, status=status)
 
     @app.get("/api/claims/{claim_id}")
-    def claim(conn: Conn, claim_id: str) -> ClaimFile:
+    def claim(conn: Conn, _: Reader, claim_id: str) -> ClaimFile:
         return service.claim_file(conn, claim_id)
 
     @app.get("/api/customers/{customer_id}/memories")
@@ -110,7 +175,7 @@ def create_app(
         return service.record_decision(conn, claim_id, body, decided_by=who)
 
     @app.post("/api/claims/{claim_id}/assess", status_code=202)
-    def assess(request: Request, conn: Conn, claim_id: str) -> dict[str, str]:
+    def assess(request: Request, conn: Conn, _: Handler, claim_id: str) -> dict[str, str]:
         claim = service.claim_file(conn, claim_id)
         if claim.status != "received":
             raise service.Rejected(f"{claim_id} is not waiting to be assessed ({claim.status}).")
@@ -121,33 +186,37 @@ def create_app(
 
     @app.post("/api/claims/{claim_id}/sign-off")
     def sign_off(
-        request: Request, claim_id: str, body: ReviewIn, background: BackgroundTasks
+        request: Request, who: Senior, claim_id: str, body: ReviewBody, background: BackgroundTasks
     ) -> ReviewOutcome:
+        review = ReviewIn(handler=who.name, note=body.note)
         with request.app.state.engine.begin() as conn:  # committed before the agent hears of it
-            outcome = service.sign_off(conn, claim_id, body)
-        _resume_agent(request, background, outcome, body)
+            outcome = service.sign_off(conn, claim_id, review)
+        _resume_agent(request, background, outcome, review)
         return outcome
 
     @app.post("/api/claims/{claim_id}/send-back")
     def send_back(
-        request: Request, claim_id: str, body: ReviewIn, background: BackgroundTasks
+        request: Request, who: Handler, claim_id: str, body: ReviewBody, background: BackgroundTasks
     ) -> ReviewOutcome:
+        review = ReviewIn(handler=who.name, note=body.note)
         with request.app.state.engine.begin() as conn:
-            outcome = service.send_back(conn, claim_id, body)
-        _resume_agent(request, background, outcome, body)
+            outcome = service.send_back(conn, claim_id, review)
+        _resume_agent(request, background, outcome, review)
         return outcome
 
     @app.get("/api/dispatches")
-    def recent_dispatches(conn: Conn) -> list[dispatches.Dispatch]:
+    def recent_dispatches(conn: Conn, _: Reader) -> list[dispatches.Dispatch]:
         return dispatches.recent(conn)
 
     @app.post("/api/dispatches", status_code=202)
-    def dispatch(request: Request, body: dispatches.DispatchIn) -> dispatches.Dispatch:
+    def dispatch(request: Request, who: Handler, body: DispatchRequest) -> dispatches.Dispatch:
         link: AgentLink | None = request.app.state.agent_link
         if link is None:
             raise HTTPException(status_code=503, detail="The agent service is not configured.")
         with request.app.state.engine.begin() as conn:
-            started = dispatches.start(conn, body)
+            started = dispatches.start(
+                conn, dispatches.DispatchIn(requested_by=who.name, max_agents=body.max_agents)
+            )
         try:
             link.dispatch(started.id, started.max_agents)
         except Exception as error:  # the agent service is down: don't leave a dispatch "running"
@@ -165,11 +234,11 @@ def create_app(
         return dispatches.finish(conn, dispatch_id, body)
 
     @app.get("/api/evals")
-    def eval_runs(conn: Conn) -> list[evals.EvalRun]:
+    def eval_runs(conn: Conn, _: Reader) -> list[evals.EvalRun]:
         return evals.runs(conn)
 
     @app.get("/api/evals/{run_id}")
-    def eval_run(conn: Conn, run_id: str) -> evals.EvalRun:
+    def eval_run(conn: Conn, _: Reader, run_id: str) -> evals.EvalRun:
         return evals.detail(conn, run_id)
 
     @app.post("/api/evals")

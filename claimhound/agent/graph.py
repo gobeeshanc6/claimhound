@@ -23,9 +23,12 @@ from pydantic import BaseModel, Field
 
 from claimhound.agent import prompts
 from claimhound.agent.client import BackendRejected, ClaimsAPI
+from claimhound.agent.screen import Screen, make_screen, referral_for
 from claimhound.agent.tools import make_tools
+from claimhound.config import Settings
 from claimhound.context.client import ContextClient, default_context
 from claimhound.domain.decisions import Decision, reason_problems
+from claimhound.llm import chat_model
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +52,7 @@ class ClaimState(TypedDict):
     steps: NotRequired[int]
     attempts: NotRequired[int]
     proposal: NotRequired[dict[str, Any] | None]
+    screening: NotRequired[dict[str, Any]]
     outcome: NotRequired[dict[str, Any] | None]
 
 
@@ -60,7 +64,10 @@ def build_claim_graph(
     max_attempts: int = 3,
     checkpointer: Checkpointer = None,
     context: ContextClient | None = None,
+    screen: Screen | None = None,
 ) -> CompiledStateGraph:
+    """The claim graph. `screen` checks the claim's documents for injected instructions first;
+    production graphs always have one (see `claim_graph_for`)."""
     tools = make_tools(api, context or default_context())
     investigator = model.bind_tools(tools)
     decider = model.with_structured_output(ClaimDecision)
@@ -73,6 +80,16 @@ def build_claim_graph(
             "steps": 0,
             "attempts": 0,
         }
+
+    def screen_documents(state: ClaimState) -> dict[str, Any]:
+        assert screen is not None
+        screening = screen(state.get("claim") or {})
+        if not screening.instructs_the_assessor:
+            return {"screening": screening.model_dump()}
+        return {"screening": screening.model_dump(), "proposal": referral_for(screening)}
+
+    def after_screening(state: ClaimState) -> Literal["record", "investigate"]:
+        return "record" if state.get("proposal") else "investigate"
 
     def investigate(state: ClaimState) -> dict[str, Any]:
         reply = investigator.invoke([SystemMessage(prompts.ASSESSOR), *state["messages"]])
@@ -199,7 +216,12 @@ def build_claim_graph(
     graph.add_node("await_sign_off", await_sign_off)
     graph.add_node("give_up", give_up)
     graph.add_edge(START, "load")
-    graph.add_edge("load", "investigate")
+    if screen is None:
+        graph.add_edge("load", "investigate")
+    else:
+        graph.add_node("screen", screen_documents)
+        graph.add_edge("load", "screen")
+        graph.add_conditional_edges("screen", after_screening, ["record", "investigate"])
     graph.add_conditional_edges("investigate", after_investigation, ["tools", "decide"])
     graph.add_edge("tools", "investigate")
     graph.add_edge("decide", "check")
@@ -296,3 +318,16 @@ def memory_of(claim: dict[str, Any], proposal: dict[str, Any], outcome: dict[str
         f"({proposal.get('reason_code')}, clause {proposal.get('clause')}). {reason}."
     )
     return note[:600]
+
+
+def claim_graph_for(
+    settings: Settings, api: ClaimsAPI, checkpointer: Checkpointer, model: str | None = None
+) -> CompiledStateGraph:
+    """The claim graph as it runs for real: the configured models, the injection screen, checkpoints."""
+    return build_claim_graph(
+        chat_model(settings, model),
+        api,
+        max_steps=settings.agent_max_steps,
+        checkpointer=checkpointer,
+        screen=make_screen(chat_model(settings, settings.screen_model, max_tokens=600)),
+    )

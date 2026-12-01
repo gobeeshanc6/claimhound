@@ -48,10 +48,11 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] The agent's document tools loaded over MCP (Streamable HTTP, in-process or stdio)
 - [x] Per-customer memory of earlier claims: recalled as a tool, written after each decision
 
-## Phase 7: security
+## Phase 7: security ✅
 
-- [ ] A model-based prompt-injection screen as the graph's first node
-- [ ] Handler sign-in with roles: only some handlers can sign off above the limit
+- [x] A model-based prompt-injection screen as the graph's first node: 3 of 3 caught, 0 false alarms on 101 claims
+- [x] Handler sign-in with roles: only senior handlers can sign off above the limit
+- [x] Least privilege: the agent's key reaches only the agent's routes; claim data needs a handler or the agent
 
 ## Phase 8: self-improvement
 

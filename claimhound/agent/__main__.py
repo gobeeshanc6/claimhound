@@ -22,10 +22,9 @@ from langgraph.types import Command
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
-from claimhound.agent.graph import build_claim_graph
+from claimhound.agent.graph import claim_graph_for
 from claimhound.agent.service import run_config
 from claimhound.config import settings
-from claimhound.llm import chat_model
 
 
 def main() -> None:
@@ -40,27 +39,29 @@ def main() -> None:
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--sign-off", metavar="CLAIM", help="sign off a paused claim's payout")
     review.add_argument("--send-back", metavar="CLAIM", help="send a paused claim back with a note")
-    parser.add_argument("--handler", default="Claims handler", help="who is reviewing")
+    parser.add_argument(
+        "--handler",
+        default="priya.rahman@kibblemutual.example",
+        help="the reviewing handler's email (signs in with CLAIMHOUND_HANDLER_PASSWORD)",
+    )
     parser.add_argument("--note", default="", help="the handler's note (needed to send back)")
     args = parser.parse_args()
 
     config = settings()
     api = local_api() if args.local else ClaimsAPI.from_settings(config)
     with open_checkpointer(config) as saver:
-        graph = build_claim_graph(
-            chat_model(config, args.model),
-            api,
-            max_steps=config.agent_max_steps,
-            checkpointer=saver,
-        )
+        graph = claim_graph_for(config, api, saver, args.model)
         if args.sign_off or args.send_back:
             claim_id = args.sign_off or args.send_back
             action = "sign-off" if args.sign_off else "send-back"
-            body = {"handler": args.handler, "note": args.note}
-            outcome = api.http.request("POST", f"/api/claims/{claim_id}/{action}", json=body)
-            outcome.raise_for_status()
-            reviewed = outcome.json()
-            resume = {**body, "action": reviewed["action"], "payment_id": reviewed["payment_id"]}
+            session = api.sign_in(args.handler, config.handler_password)
+            reviewed = api.review(claim_id, action, args.note, session["token"])
+            resume = {
+                "action": reviewed["action"],
+                "handler": session["handler"]["name"],
+                "note": args.note,
+                "payment_id": reviewed["payment_id"],
+            }
             report(
                 claim_id, graph.invoke(Command(resume=resume), run_config(reviewed["thread_id"]))
             )

@@ -19,6 +19,7 @@ dependencies = [
     "langgraph-checkpoint-postgres>=3.2.1",
     "psycopg[binary]>=3.3.9",
     "mcp>=2.3.0",
+    "pyjwt>=2.15.1",
 ]
 
 [dependency-groups]

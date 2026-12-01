@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     )
     # The claim agent's key for the backend's agent routes (sent as X-API-Key).
     api_key: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_API_KEY"))
+    # Signs handlers' sign-in tokens. Set it in production; without one each process makes its own.
+    secret_key: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_SECRET"))
+    # The password the seed gives each claims handler (local and demo use only).
+    handler_password: str = Field(
+        default="kibble-handler", validation_alias=AliasChoices("CLAIMHOUND_HANDLER_PASSWORD")
+    )
     openrouter_api_key: str = Field(default="", validation_alias=AliasChoices("OPENROUTER_API_KEY"))
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     agent_model: str = Field(
@@ -26,6 +32,10 @@ class Settings(BaseSettings):
     agent_max_steps: int = 24
     # The context layer's MCP server; unset, the agent runs it in-process.
     context_url: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_CONTEXT_URL"))
+    screen_model: str = Field(
+        default="anthropic/claude-haiku-5.5",
+        validation_alias=AliasChoices("CLAIMHOUND_SCREEN_MODEL"),
+    )
     judge_model: str = Field(
         default="anthropic/claude-sonnet-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_JUDGE_MODEL"),

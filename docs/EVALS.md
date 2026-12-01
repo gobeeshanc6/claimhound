@@ -84,6 +84,13 @@ How it got there:
   the dog was four weeks old, and the agent rightly referred the claim as a possibly mismatched record.
   The generator now keeps every date inside the pet's life, and sanity tests check it.
 
+### The injection screen
+
+`uv run -m claimhound.evals.screening` runs the screen on its own over all 104 claims. With Claude Haiku
+5.5 it flagged all 3 claims whose owner's statement tries to instruct the assessor and none of the 101
+ordinary claims, at about $0.0001 a claim. In the claim graph a flagged claim is referred under 7.4
+before the assessor reads it.
+
 ### What these numbers do and don't show
 
 The claims are synthetic. Each set draws on the same 28 scenarios, so a perfect score shows the agent

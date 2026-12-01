@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { api, type ClaimFile, type TraceStep } from '../api'
+import { api, type ClaimFile, type Handler, type TraceStep } from '../api'
 import { Card, ErrorNote, Facts, StatusBadge } from '../components'
 import { DECISION_LABELS, date, humanise, money } from '../format'
 import { usePolling } from '../hooks'
 
-export function ClaimPage({ id, handler }: { id: string; handler: string }) {
+export function ClaimPage({ id, handler }: { id: string; handler: Handler }) {
   const { data: claim, error, refresh } = usePolling(() => api.claim(id), 3000)
 
   if (error) return <main className="page"><ErrorNote message={error} /></main>
@@ -168,7 +168,7 @@ function ClaimDetails({ claim }: { claim: ClaimFile }) {
   )
 }
 
-function DecisionPanel({ claim, handler, onChange }: { claim: ClaimFile; handler: string; onChange: () => Promise<void> }) {
+function DecisionPanel({ claim, handler, onChange }: { claim: ClaimFile; handler: Handler; onChange: () => Promise<void> }) {
   const decision = claim.decision
   if (!decision) {
     return (
@@ -220,7 +220,7 @@ function DecisionPanel({ claim, handler, onChange }: { claim: ClaimFile; handler
   )
 }
 
-function ReviewForm({ claim, handler, onChange }: { claim: ClaimFile; handler: string; onChange: () => Promise<void> }) {
+function ReviewForm({ claim, handler, onChange }: { claim: ClaimFile; handler: Handler; onChange: () => Promise<void> }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -229,8 +229,8 @@ function ReviewForm({ claim, handler, onChange }: { claim: ClaimFile; handler: s
     setBusy(true)
     setError('')
     try {
-      if (action === 'sign-off') await api.signOff(claim.id, handler, note)
-      else await api.sendBack(claim.id, handler, note)
+      if (action === 'sign-off') await api.signOff(claim.id, note)
+      else await api.sendBack(claim.id, note)
       setNote('')
       await onChange()
     } catch (failure) {
@@ -250,13 +250,21 @@ function ReviewForm({ claim, handler, onChange }: { claim: ClaimFile; handler: s
         <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="Needed to send it back; optional to sign off" />
       </label>
       <div className="button-row">
-        <button className="button" disabled={busy} onClick={() => void act('sign-off')}>
+        <button
+          className="button"
+          disabled={busy || handler.role !== 'senior'}
+          title={handler.role !== 'senior' ? 'Only senior handlers can sign off payouts above the limit' : undefined}
+          onClick={() => void act('sign-off')}
+        >
           Sign off and pay {money(claim.decision?.payout ?? 0)}
         </button>
         <button className="button secondary" disabled={busy} onClick={() => void act('send-back')}>
           Send back
         </button>
       </div>
+      {handler.role !== 'senior' && (
+        <p className="muted small">Only a senior handler can sign off a payout above the limit; you can send it back.</p>
+      )}
       {error && <ErrorNote message={error} />}
     </Card>
   )

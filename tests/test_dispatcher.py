@@ -94,7 +94,7 @@ def test_an_empty_queue_reports_nothing_to_do(client: TestClient):
 def test_a_handler_dispatches_the_queue_through_the_agent_service(engine):
     from claimhound.agent.service import create_service
     from claimhound.backend.app import create_app
-    from tests.conftest import AGENT_KEY
+    from tests.conftest import AGENT_KEY, signed_in
 
     class ServiceLink:
         """Forwards the backend's dispatch request to an in-process agent service."""
@@ -117,6 +117,7 @@ def test_a_handler_dispatches_the_queue_through_the_agent_service(engine):
     link = ServiceLink()
     app = create_app(engine, agent_api_key=AGENT_KEY, agent_link=link)
     with TestClient(app, headers={"X-API-Key": AGENT_KEY}) as backend:
+        backend.headers.update(signed_in(backend))
         api = ClaimsAPI(backend, lock=threading.Lock())
         claim_graph = build_claim_graph(
             LabelledModel(labels=LABELS), api, checkpointer=InMemorySaver()
@@ -138,7 +139,8 @@ def test_a_handler_dispatches_the_queue_through_the_agent_service(engine):
 
 def test_dispatch_needs_the_agent_service(client: TestClient, engine):
     from claimhound.backend.app import create_app
+    from tests.conftest import signed_in
 
     with TestClient(create_app(engine, agent_api_key="k", link_agent=False)) as backend:
-        response = backend.post("/api/dispatches", json={"requested_by": "Priya Rahman"})
+        response = backend.post("/api/dispatches", json={}, headers=signed_in(backend))
     assert response.status_code == 503

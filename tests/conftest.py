@@ -12,12 +12,21 @@ from claimhound.backend.db import make_engine
 from claimhound.backend.seed import seed
 
 AGENT_KEY = "test-agent-key"
+SECRET = "test-secret-that-is-at-least-32-bytes-long"
+PASSWORD = "test-password"
+SENIOR = "priya.rahman@kibblemutual.example"
+HANDLER = "ben.okafor@kibblemutual.example"
+
+
+def signed_in(client: TestClient, email: str = SENIOR) -> dict[str, str]:
+    response = client.post("/api/auth/sign-in", json={"email": email, "password": PASSWORD})
+    return {"Authorization": f"Bearer {response.json()['token']}"}
 
 
 @pytest.fixture
 def engine() -> Engine:
     engine = make_engine("sqlite://")
-    seed(engine)
+    seed(engine, handler_password=PASSWORD)
     return engine
 
 
@@ -46,7 +55,8 @@ def agent_link() -> RecordingLink:
 
 @pytest.fixture
 def client(engine: Engine, agent_link: RecordingLink) -> Iterator[TestClient]:
-    app = create_app(engine, agent_api_key=AGENT_KEY, agent_link=agent_link)
+    app = create_app(engine, agent_api_key=AGENT_KEY, agent_link=agent_link, secret_key=SECRET)
     with TestClient(app) as test_client:
-        test_client.headers["X-API-Key"] = AGENT_KEY
+        test_client.headers["X-API-Key"] = AGENT_KEY  # the agent's routes
+        test_client.headers.update(signed_in(test_client))  # and a senior handler's
         yield test_client

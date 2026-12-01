@@ -8,7 +8,7 @@ const FILTERS: (ClaimStatus | 'all')[] = ['all', 'received', 'awaiting_sign_off'
 
 const AGENTS = [1, 5, 10, 25]
 
-function DispatchBar({ handler, waiting, onStart }: { handler: string; waiting: number; onStart: () => void }) {
+function DispatchBar({ waiting, onStart }: { waiting: number; onStart: () => void }) {
   const { data: dispatches, refresh } = usePolling(() => api.dispatches(), 3000)
   const [agents, setAgents] = useState(10)
   const [error, setError] = useState('')
@@ -18,7 +18,7 @@ function DispatchBar({ handler, waiting, onStart }: { handler: string; waiting: 
   const start = async () => {
     setError('')
     try {
-      await api.dispatch(handler, agents)
+      await api.dispatch(agents)
       await refresh()
       onStart()
     } catch (failure) {
@@ -63,7 +63,7 @@ function DispatchBar({ handler, waiting, onStart }: { handler: string; waiting: 
   )
 }
 
-export function QueuePage({ handler }: { handler: string }) {
+export function QueuePage() {
   const { data: claims, error, refresh } = usePolling(() => api.claims(), 4000)
   const [filter, setFilter] = useState<ClaimStatus | 'all'>('all')
   const [started, setStarted] = useState<Set<string>>(new Set())
@@ -96,7 +96,7 @@ export function QueuePage({ handler }: { handler: string }) {
       </header>
 
       {claims && (
-        <DispatchBar handler={handler} waiting={counts('received')} onStart={() => void refresh()} />
+        <DispatchBar waiting={counts('received')} onStart={() => void refresh()} />
       )}
 
       <nav className="tabs" aria-label="Filter by status">
