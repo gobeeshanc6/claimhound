@@ -138,6 +138,18 @@ function ClaimDetails({ claim }: { claim: ClaimFile }) {
         )}
       </Card>
 
+      <Card title="What we remember about this customer">
+        {claim.memories.length === 0 ? (
+          <p className="muted">No earlier claims.</p>
+        ) : (
+          <ul className="memories">
+            {claim.memories.map((memory, index) => (
+              <li key={index}>{memory.text}</li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       <Card title="Worked out in code">
         <Facts
           rows={[
@@ -253,13 +265,17 @@ function ReviewForm({ claim, handler, onChange }: { claim: ClaimFile; handler: s
 const TOOL_NAMES: Record<string, string> = {
   search_policy_documents: 'Searched the documents',
   read_policy_section: 'Read a section',
+  get_plan: 'Read the plan schedule',
+  list_documents: 'Listed the governed documents',
   quote_payout: 'Asked for a payout quote',
+  recall_customer_history: "Recalled the customer's earlier claims",
 }
 
 function describe(step: TraceStep): string {
   if (step.tool === 'search_policy_documents') return `“${String(step.args.query)}”`
   if (step.tool === 'read_policy_section') return `${humanise(String(step.args.document))} ${String(step.args.section)}`
   if (step.tool === 'quote_payout') return `${(step.args.lines as unknown[] | undefined)?.length ?? 0} lines classified`
+  if (step.tool === 'get_plan') return String(step.args.plan_id)
   return ''
 }
 

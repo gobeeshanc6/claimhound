@@ -20,6 +20,8 @@ from claimhound.backend.schemas import (
     HistoryEntry,
     InvoiceLine,
     LineCategory,
+    Memory,
+    MemoryIn,
     Outcome,
     Pet,
     Policy,
@@ -139,6 +141,7 @@ def claim_file(conn: Connection, claim_id: str) -> ClaimFile:
             )
         ],
         agent_thread_id=claim.agent_thread_id,
+        memories=memories(conn, customer.id),
     )
 
 
@@ -246,6 +249,30 @@ def record_decision(
         payment_id=payment_id,
         needs_sign_off=needs_sign_off,
     )
+
+
+def memories(conn: Connection, customer_id: str) -> list[Memory]:
+    """What the claims agent remembers about a customer, oldest first."""
+    rows = conn.execute(
+        select(db.memories)
+        .where(db.memories.c.customer_id == customer_id)
+        .order_by(db.memories.c.id)
+    )
+    return [Memory(text=r.text, claim_id=r.claim_id, created_at=r.created_at) for r in rows]
+
+
+def remember(conn: Connection, customer_id: str, memory: MemoryIn) -> Memory:
+    if (
+        conn.execute(select(db.customers.c.id).where(db.customers.c.id == customer_id)).first()
+        is None
+    ):
+        raise NotFound(f"No customer {customer_id}")
+    conn.execute(
+        db.memories.insert().values(
+            customer_id=customer_id, claim_id=memory.claim_id, text=memory.text
+        )
+    )
+    return Memory(text=memory.text, claim_id=memory.claim_id, created_at=None)
 
 
 def sign_off(conn: Connection, claim_id: str, review: ReviewIn) -> ReviewOutcome:

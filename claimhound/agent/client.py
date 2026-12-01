@@ -54,6 +54,16 @@ class ClaimsAPI:
     def finish_eval(self, run_id: str, claims: list[dict[str, Any]]) -> dict[str, Any]:
         return self._call("POST", f"/api/evals/{run_id}/finish", json={"claims": claims})
 
+    def memories(self, customer_id: str) -> list[dict[str, Any]]:
+        return self._call("GET", f"/api/customers/{customer_id}/memories")
+
+    def remember(self, customer_id: str, text: str, claim_id: str | None = None) -> dict[str, Any]:
+        return self._call(
+            "POST",
+            f"/api/customers/{customer_id}/memories",
+            json={"text": text, "claim_id": claim_id},
+        )
+
     def finish_dispatch(self, dispatch_id: str, summary: dict[str, Any]) -> dict[str, Any]:
         return self._call(
             "POST", f"/api/dispatches/{dispatch_id}/finish", json={"summary": summary}

@@ -21,6 +21,8 @@ from claimhound.backend.schemas import (
     ClaimFile,
     ClaimSummary,
     DecisionIn,
+    Memory,
+    MemoryIn,
     Outcome,
     Quote,
     QuoteRequest,
@@ -90,6 +92,14 @@ def create_app(
     @app.get("/api/claims/{claim_id}")
     def claim(conn: Conn, claim_id: str) -> ClaimFile:
         return service.claim_file(conn, claim_id)
+
+    @app.get("/api/customers/{customer_id}/memories")
+    def customer_memories(conn: Conn, _: Agent, customer_id: str) -> list[Memory]:
+        return service.memories(conn, customer_id)
+
+    @app.post("/api/customers/{customer_id}/memories")
+    def remember(conn: Conn, _: Agent, customer_id: str, body: MemoryIn) -> Memory:
+        return service.remember(conn, customer_id, body)
 
     @app.post("/api/claims/{claim_id}/quotes")
     def quote(conn: Conn, _: Agent, claim_id: str, body: QuoteRequest) -> Quote:

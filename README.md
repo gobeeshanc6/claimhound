@@ -5,9 +5,10 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 5 of 10 are complete: the claim agent, payout engine and system of record, durable
-> human sign-off, the dashboard, evaluations and a parallel dispatcher. See the [roadmap](docs/PLAN.md) for
-> what comes next: an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
+> Status: phases 1 to 6 of 10 are complete: the claim agent, payout engine and system of record, durable
+> human sign-off, the dashboard, evaluations, a parallel dispatcher and an MCP context layer with customer
+> memory. See the [roadmap](docs/PLAN.md) for what comes next: injection screening, a self-improving
+> agent, a Copilot and AWS.
 
 ## Results
 
@@ -39,7 +40,8 @@ flowchart LR
   end
   handler(["Claims handler<br/>(dashboard)"]) -- "sign off / send back" --> api
   api -- "resume thread" --> sign_off
-  tools -- "search · read section" --> context[("Governed context<br/>policy wording · handbook · plan schedule")]
+  tools -- "MCP: search · read section · get plan" --> context[("Context layer (MCP server)<br/>policy wording · handbook · plan schedule")]
+  tools -- "recall" --> api
   tools -- "quote_payout" --> api
   record -- "decision" --> api
   load -- "claim file + facts" --> api
@@ -69,6 +71,21 @@ flowchart LR
    a send-back, the agent reassesses with its whole investigation still in context plus the handler's
    note. The payment function itself refuses any payout above the limit that has no recorded
    sign-off.
+
+## The context layer and memory
+
+Kibble Mutual's business rules live behind an **MCP server**, [`claimhound/context/server.py`](claimhound/context/server.py),
+which serves the policy wording, the claims handbook and the plan schedule. Every answer carries its
+provenance: the owning team, the source and the last review date. The agent's document tools aren't
+defined in the agent at all. They're whatever the server offers, loaded over MCP with the server's own
+descriptions, through a small synchronous bridge that shares one MCP session across all the parallel
+claim agents. The same server works over Streamable HTTP in a deployment, in-process for tests, or over
+stdio for an MCP host such as Claude Desktop.
+
+The agent also keeps a **memory for each customer**. After deciding a claim it writes a one-line note,
+and when it assesses the customer's next claim it can recall them. For example, a customer whose dog
+had $4,000 of fracture repair earlier in the year gets a correct decline on their next claim, because
+the Accident Cover limit is used up.
 
 ## Working the queue in parallel
 
@@ -153,7 +170,7 @@ Needs [uv](https://docs.astral.sh/uv/), Node 20+ and an [OpenRouter](https://ope
 uv sync && npm install --prefix dashboard
 cp .env.example .env              # add OPENROUTER_API_KEY and a CLAIMHOUND_API_KEY
 uv run -m claimhound.backend.seed # load the book of business into SQLite
-uv run python scripts/dev.py      # backend :8010, agent service :8090, dashboard :5174
+uv run python scripts/dev.py      # backend :8010, agent :8090, MCP context :8020, dashboard :5174
 ```
 
 Open http://127.0.0.1:5174 and assess claims from the queue. The agent also runs from the command line,
@@ -182,7 +199,7 @@ CI runs the same on every push.
 ```
 claimhound/
   domain/      plan schedule, payout engine, decisions and reason codes
-  context/     governed documents split into searchable, citable sections
+  context/     the governed documents' sections, the MCP server and its synchronous client
   backend/     FastAPI system of record: tables, seed, service layer, routes
   agent/       the LangGraph claim graph, its tools, prompts, checkpoints, service and CLI
   evals/       scoring, the LLM judge, labels and the evaluation runner

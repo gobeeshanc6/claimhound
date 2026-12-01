@@ -149,6 +149,16 @@ payments = Table(
 )
 
 
+memories = Table(
+    "memories",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("customer_id", ForeignKey("customers.id"), nullable=False, index=True),
+    Column("claim_id", String),  # the claim it came from, when it came from one
+    Column("text", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
 dispatches = Table(
     "dispatches",
     metadata,

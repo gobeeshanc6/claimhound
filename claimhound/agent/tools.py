@@ -1,41 +1,22 @@
-"""The claim agent's tools: reading the governed documents and pricing a classification."""
+"""The claim agent's tools.
+
+The document tools come from the context layer's MCP server, described as the server describes them.
+Pricing and memory go through the backend, the system of record.
+"""
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from langchain_core.tools import BaseTool, ToolException, tool
 from langgraph.prebuilt import InjectedState
 
 from claimhound.agent.client import BackendRejected, ClaimsAPI
 from claimhound.backend.schemas import LineCategory
-from claimhound.context import documents
+from claimhound.context.client import ContextClient
 
 
-def make_tools(api: ClaimsAPI) -> list[BaseTool]:
-    @tool
-    def search_policy_documents(query: str) -> list[dict[str, Any]]:
-        """Search Kibble Mutual's policy wording and claims assessment handbook.
-
-        Returns the best-matching numbered sections, each with a snippet. Read a section in full with
-        read_policy_section before relying on it.
-        """
-        return [hit.model_dump() for hit in documents.search(query)]
-
-    @tool
-    def read_policy_section(
-        document: Literal["policy_wording", "claims_handbook"], section: str
-    ) -> str:
-        """Read one numbered section in full, for example document="policy_wording", section="6.1".
-
-        A top-level number such as "2" reads a whole handbook section.
-        """
-        try:
-            found = documents.read_section(document, section)
-        except KeyError as missing:
-            raise ToolException(str(missing)) from None
-        return f"{document} {found.id} {found.title}\n\n{found.text}"
-
+def make_tools(api: ClaimsAPI, context: ContextClient) -> list[BaseTool]:
     @tool
     def quote_payout(
         lines: list[LineCategory], claim_id: Annotated[str, InjectedState("claim_id")]
@@ -63,4 +44,16 @@ def make_tools(api: ClaimsAPI) -> list[BaseTool]:
             "steps": quote["steps"],
         }
 
-    return [search_policy_documents, read_policy_section, quote_payout]
+    @tool
+    def recall_customer_history(
+        claim: Annotated[dict[str, Any], InjectedState("claim")],
+    ) -> list[str]:
+        """What Kibble Mutual remembers about this customer's earlier claims, oldest first.
+
+        Earlier claims can matter: a condition claimed before is not new, and they explain payments
+        already made this policy year.
+        """
+        remembered = api.memories(claim["customer"]["id"])
+        return [memory["text"] for memory in remembered] or ["No earlier claims are remembered."]
+
+    return [*context.langchain_tools(), quote_payout, recall_customer_history]

@@ -8,6 +8,7 @@ load → investigate ⇄ tools → decide → check → record
 from __future__ import annotations
 
 import json
+import logging
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from langchain_core.language_models import BaseChatModel
@@ -23,7 +24,10 @@ from pydantic import BaseModel, Field
 from claimhound.agent import prompts
 from claimhound.agent.client import BackendRejected, ClaimsAPI
 from claimhound.agent.tools import make_tools
+from claimhound.context.client import ContextClient, default_context
 from claimhound.domain.decisions import Decision, reason_problems
+
+log = logging.getLogger(__name__)
 
 
 class ClaimDecision(BaseModel):
@@ -55,8 +59,9 @@ def build_claim_graph(
     max_steps: int = 24,
     max_attempts: int = 3,
     checkpointer: Checkpointer = None,
+    context: ContextClient | None = None,
 ) -> CompiledStateGraph:
-    tools = make_tools(api)
+    tools = make_tools(api, context or default_context())
     investigator = model.bind_tools(tools)
     decider = model.with_structured_output(ClaimDecision)
 
@@ -107,7 +112,21 @@ def build_claim_graph(
             outcome = api.decide(state["claim_id"], body)
         except BackendRejected as rejected:
             return send_back(state, f"The claims system rejected that decision: {rejected}")
+        if outcome.get("status") != "awaiting_sign_off":
+            remember(state, outcome)
         return {"outcome": outcome}
+
+    def remember(state: ClaimState, outcome: dict[str, Any]) -> None:
+        """Keep a short note of the decided claim in the customer's memory, for their next claim."""
+        claim = state.get("claim") or {}
+        try:
+            api.remember(
+                claim["customer"]["id"],
+                memory_of(claim, state.get("proposal") or {}, outcome),
+                claim_id=state["claim_id"],
+            )
+        except Exception:  # memory is a convenience; failing to keep it must not fail the claim
+            log.warning("Could not remember claim %s", state["claim_id"], exc_info=True)
 
     def await_sign_off(state: ClaimState) -> dict[str, Any]:
         outcome = state.get("outcome") or {}
@@ -119,14 +138,14 @@ def build_claim_graph(
             }
         )
         if review.get("action") == "sign_off":
-            return {
-                "outcome": {
-                    **outcome,
-                    "status": "approved",
-                    "payment_id": review.get("payment_id"),
-                    "signed_off_by": review.get("handler"),
-                }
+            signed_off = {
+                **outcome,
+                "status": "approved",
+                "payment_id": review.get("payment_id"),
+                "signed_off_by": review.get("handler"),
             }
+            remember(state, signed_off)
+            return {"outcome": signed_off}
         return {
             "messages": [
                 HumanMessage(prompts.sent_back(review.get("handler"), review.get("note")))
@@ -194,9 +213,8 @@ def build_claim_graph(
 
 
 def render_claim(claim: dict[str, Any]) -> str:
-    shown = {
-        key: value for key, value in claim.items() if key not in {"set_name", "status", "decision"}
-    }
+    hidden = {"set_name", "status", "decision", "reviews", "agent_thread_id", "memories"}
+    shown = {key: value for key, value in claim.items() if key not in hidden}
     return "Here is the claim to assess.\n\n" + json.dumps(shown, indent=1)
 
 
@@ -262,3 +280,19 @@ def trace_of(messages: list[AnyMessage], limit: int = 400) -> list[dict[str, Any
                 }
             )
     return steps
+
+
+def memory_of(claim: dict[str, Any], proposal: dict[str, Any], outcome: dict[str, Any]) -> str:
+    """A one-line note of how a claim was decided, for the customer's memory."""
+    decided = {"approved": "approved", "declined": "declined", "referred": "referred to a handler"}
+    status = decided.get(outcome.get("status", ""), outcome.get("status", "decided"))
+    paid = (
+        f" and ${float(outcome['payout']):,.2f} paid" if outcome.get("status") == "approved" else ""
+    )
+    reason = (proposal.get("rationale") or "").split(". ")[0].strip().rstrip(".")
+    pet = claim.get("pet", {}).get("name", "the pet")
+    note = (
+        f"{claim.get('treatment_date')}: claim {claim.get('id')} for {pet} was {status}{paid} "
+        f"({proposal.get('reason_code')}, clause {proposal.get('clause')}). {reason}."
+    )
+    return note[:600]

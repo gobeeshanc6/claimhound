@@ -35,6 +35,8 @@ def seed(engine: Engine, book: dict[str, list[dict[str, Any]]] | None = None) ->
         conn.execute(db.history.insert(), [_dates(entry, "date") for entry in book["history"]])
         if book["payments"]:
             conn.execute(db.payments.insert(), [_payment(p) for p in book["payments"]])
+        if book.get("memories"):
+            conn.execute(db.memories.insert(), book["memories"])
         for claim in book["claims"]:
             lines = claim["lines"]
             row = {key: value for key, value in claim.items() if key not in {"lines", "set"}}

@@ -42,11 +42,11 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] Dispatches tracked in the backend and started from the dashboard
 - [x] Evaluation runs use the same dispatcher
 
-## Phase 6: MCP context layer and memory
+## Phase 6: MCP context layer and memory ✅
 
-- [ ] The governed documents and plan schedule served by a FastMCP server, with provenance on every answer
-- [ ] The agent's document tools loaded over MCP
-- [ ] Per-customer memory of earlier claims
+- [x] The governed documents and plan schedule served by an MCP server, with provenance on every answer
+- [x] The agent's document tools loaded over MCP (Streamable HTTP, in-process or stdio)
+- [x] Per-customer memory of earlier claims: recalled as a tool, written after each decision
 
 ## Phase 7: security
 

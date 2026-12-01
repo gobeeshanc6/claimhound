@@ -104,6 +104,17 @@ class Review(BaseModel):
     created_at: datetime | None
 
 
+class Memory(BaseModel):
+    text: str
+    claim_id: str | None
+    created_at: datetime | None
+
+
+class MemoryIn(BaseModel):
+    text: str = Field(min_length=5, max_length=600)
+    claim_id: str | None = None
+
+
 class ClaimFile(BaseModel):
     id: str
     set_name: str
@@ -127,6 +138,7 @@ class ClaimFile(BaseModel):
     decision: DecisionRecord | None = None
     reviews: list[Review] = []
     agent_thread_id: str | None = None
+    memories: list[Memory] = []
 
 
 class LineCategory(BaseModel):

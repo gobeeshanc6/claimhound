@@ -569,6 +569,7 @@ class Book:
     history: list[dict[str, Any]] = field(default_factory=list)
     payments: list[dict[str, Any]] = field(default_factory=list)
     claims: list[dict[str, Any]] = field(default_factory=list)
+    memories: list[dict[str, Any]] = field(default_factory=list)
     labels: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
 
 
@@ -649,16 +650,26 @@ class Case:
             )
 
     def prior_payment(
-        self, treatment: date, amount: Decimal, usage: dict[Category, Decimal]
+        self, treatment: date, amount: Decimal, usage: dict[Category, Decimal], what: str
     ) -> None:
+        """An earlier claim paid in this policy year, and the memory the agent kept of it."""
         start, _ = policy_year_bounds(self.policy["start_date"], treatment)
         days = max(1, (treatment - start).days)
+        paid_on = start + timedelta(days=self.rng.randint(0, days - 1))
+        self.book.memories.append(
+            {
+                "customer_id": self.customer["id"],
+                "claim_id": None,
+                "text": f"{_fmt(paid_on)}: an earlier claim for {self.pet['name']}'s {what} was "
+                f"approved and ${amount:,.2f} paid.",
+            }
+        )
         self.book.payments.append(
             {
                 "id": f"PAY-{len(self.book.payments) + 5001}",
                 "policy_id": self.policy["id"],
                 "claim_id": None,
-                "paid_on": start + timedelta(days=self.rng.randint(0, days - 1)),
+                "paid_on": paid_on,
                 "amount": amount,
                 "sublimit_usage": usage,
             }
@@ -927,7 +938,9 @@ def sublimit_capped(case: Case) -> None:
     case.routine_history(treatment)
     cap = schedule().plan(plan).sublimits[C.COMPLEMENTARY]
     used = money(cap - rng.randint(80, 200))
-    case.prior_payment(treatment, money(used * Decimal("0.8")), {C.COMPLEMENTARY: used})
+    case.prior_payment(
+        treatment, money(used * Decimal("0.8")), {C.COMPLEMENTARY: used}, "physiotherapy"
+    )
     condition = ILLNESSES[5]  # arthritis
     lines = case.priced([condition.lines[0]], C.ILLNESS) + case.priced(
         [HYDROTHERAPY], C.COMPLEMENTARY
@@ -960,7 +973,10 @@ def annual_cap(case: Case) -> None:
     case.new_holder(plan, "dog", treatment, _young(plan), _settled_start(rng, treatment))
     case.routine_history(treatment)
     case.prior_payment(
-        treatment, money(schedule().plan(plan).annual_limit - rng.randint(250, 700)), {}
+        treatment,
+        money(schedule().plan(plan).annual_limit - rng.randint(250, 700)),
+        {},
+        "spinal surgery",
     )
     lines = case.priced(list(condition.lines), C.ILLNESS)
     case.claim(
@@ -1324,7 +1340,7 @@ def limit_reached(case: Case) -> None:
         _settled_start(rng, treatment),
     )
     case.routine_history(treatment)
-    case.prior_payment(treatment, schedule().plan("ACCIDENT").annual_limit, {})
+    case.prior_payment(treatment, schedule().plan("ACCIDENT").annual_limit, {}, "fracture repair")
     lines = case.priced(list(condition.lines), C.ACCIDENT)
     case.claim(
         condition=condition,
@@ -1514,7 +1530,7 @@ def main() -> None:
     (data / "labels").mkdir(parents=True, exist_ok=True)
     seed = {
         name: getattr(book, name)
-        for name in ("customers", "pets", "policies", "history", "payments", "claims")
+        for name in ("customers", "pets", "policies", "history", "payments", "claims", "memories")
     }
     (data / "book.json").write_text(json.dumps(_jsonable(seed), indent=1) + "\n")
     for set_name, labels in book.labels.items():

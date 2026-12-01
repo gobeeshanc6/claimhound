@@ -112,6 +112,7 @@ export interface ClaimFile {
   decision: DecisionRecord | null
   reviews: Review[]
   agent_thread_id: string | null
+  memories: { text: string; claim_id: string | null; created_at: string | null }[]
 }
 
 export interface EvalMetrics {

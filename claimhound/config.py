@@ -24,6 +24,8 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("CLAIMHOUND_AGENT_MODEL"),
     )
     agent_max_steps: int = 24
+    # The context layer's MCP server; unset, the agent runs it in-process.
+    context_url: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_CONTEXT_URL"))
     judge_model: str = Field(
         default="anthropic/claude-sonnet-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_JUDGE_MODEL"),
