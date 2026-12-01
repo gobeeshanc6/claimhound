@@ -12,17 +12,19 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] The handbook's reason-code and clause table enforced by both the agent's checks and the backend
 - [x] Tests for the engine, documents, backend and graph, with a scripted stand-in model, plus ruff, pyright and CI
 
-## Phase 2: durable human sign-off
+## Phase 2: durable human sign-off ✅
 
-- [ ] `interrupt()` before any payout above the approval limit, with the graph checkpointed (SQLite locally, Postgres in production)
-- [ ] Sign off (the backend pays) or send back with a note (the agent decides again, using the note)
-- [ ] A paused claim survives a restart and resumes in a new process
-- [ ] The backend refuses to pay above the limit without a recorded sign-off
+- [x] `interrupt()` before any payout above the approval limit, with the graph checkpointed (SQLite locally, Postgres in production)
+- [x] Sign off (the backend pays) or send back with a note (the agent decides again, using the note)
+- [x] A paused claim survives a restart and resumes in a new process
+- [x] The backend refuses to pay above the limit without a recorded sign-off
+- [x] An agent service the backend calls to start runs and resume paused threads
 
-## Phase 3: dashboard
+## Phase 3: dashboard ✅
 
-- [ ] React, Vite and TypeScript dashboard: the queue, claim pages with the agent's steps and the quote breakdown
-- [ ] Sign-off and send-back from the claim page
+- [x] React, Vite and TypeScript dashboard: the queue, claim pages with the agent's steps and the quote breakdown
+- [x] Sign-off and send-back from the claim page
+- [x] Every decision keeps the agent's tool-by-tool trace for audit
 
 ## Phase 4: evals and observability
 

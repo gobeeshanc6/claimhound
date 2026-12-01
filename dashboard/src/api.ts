@@ -1,0 +1,140 @@
+// The backend's API, typed to match claimhound/backend/schemas.py.
+
+export type ClaimStatus = 'received' | 'approved' | 'awaiting_sign_off' | 'declined' | 'referred'
+export type Decision = 'approve' | 'decline' | 'refer'
+
+export interface ClaimSummary {
+  id: string
+  set_name: string
+  status: ClaimStatus
+  customer_name: string
+  pet_name: string
+  species: string
+  plan_id: string
+  treatment_date: string
+  submitted_date: string
+  invoice_total: string
+}
+
+export interface InvoiceLine {
+  line_no: number
+  description: string
+  amount: string
+}
+
+export interface QuotedLine extends InvoiceLine {
+  category: string
+  covered: boolean
+  note: string
+}
+
+export interface Payout {
+  plan_id: string
+  lines: QuotedLine[]
+  claimed_total: string
+  accepted_total: string
+  excess: string
+  co_payment_percent: string
+  co_payment: string
+  annual_limit_remaining: string
+  payout: string
+  steps: string[]
+}
+
+export interface TraceStep {
+  tool: string
+  args: Record<string, unknown>
+  result: string
+  error: boolean
+}
+
+export interface DecisionRecord {
+  decision: Decision
+  payout: string
+  quote_id: string | null
+  reason_code: string
+  clause: string
+  rationale: string
+  decided_by: string
+  trace: TraceStep[]
+  quote: Payout | null
+}
+
+export interface Review {
+  action: 'sign_off' | 'send_back'
+  handler: string
+  note: string
+  created_at: string | null
+}
+
+export interface Plan {
+  id: string
+  name: string
+  annual_limit: string
+  excess: string
+  covers: string[]
+  sublimits: Record<string, string>
+  co_payment: { from_age: number; percent: string } | null
+}
+
+export interface ClaimFacts {
+  pet_age_years_at_treatment: number
+  policy_in_force_on_treatment_date: boolean
+  days_policy_in_force_at_treatment: number
+  days_from_treatment_to_submission: number
+  claim_time_limit_days: number
+  paid_this_policy_year: string
+  annual_limit_remaining: string
+  sublimit_remaining: Record<string, string>
+  invoice_total: string
+  approval_limit: string
+}
+
+export interface ClaimFile {
+  id: string
+  status: ClaimStatus
+  submitted_date: string
+  treatment_date: string
+  practice: string
+  invoice_number: string
+  invoice_date: string
+  invoice_pet_name: string
+  vet_notes: string
+  owner_statement: string
+  lines: InvoiceLine[]
+  customer: { id: string; name: string; email: string }
+  pet: { id: string; name: string; species: string; breed: string; sex: string; date_of_birth: string }
+  policy: { id: string; plan_id: string; start_date: string; status: string; end_date: string | null }
+  plan: Plan
+  history_supplied: boolean
+  history: { date: string; practice: string; note: string }[]
+  facts: ClaimFacts
+  decision: DecisionRecord | null
+  reviews: Review[]
+  agent_thread_id: string | null
+}
+
+export class ApiError extends Error {}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new ApiError(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)
+  }
+  return response.json() as Promise<T>
+}
+
+export const api = {
+  claims: (status?: ClaimStatus) =>
+    request<ClaimSummary[]>(`/api/claims${status ? `?status=${status}` : ''}`),
+  claim: (id: string) => request<ClaimFile>(`/api/claims/${id}`),
+  assess: (id: string) => request<{ thread_id: string }>(`/api/claims/${id}/assess`, { method: 'POST' }),
+  signOff: (id: string, handler: string, note: string) =>
+    request(`/api/claims/${id}/sign-off`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+  sendBack: (id: string, handler: string, note: string) =>
+    request(`/api/claims/${id}/send-back`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+}

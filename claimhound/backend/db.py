@@ -83,6 +83,8 @@ claims = Table(
     Column("owner_statement", Text, nullable=False),
     Column("history_supplied", Boolean, nullable=False),
     Column("status", String, nullable=False, default="received"),
+    # The claim agent's LangGraph thread, so a handler's review can resume the paused graph.
+    Column("agent_thread_id", String),
     Column("updated_at", DateTime(timezone=True), server_default=func.now(), onupdate=func.now()),
 )
 
@@ -118,6 +120,19 @@ decisions = Table(
     Column("clause", String, nullable=False),
     Column("rationale", Text, nullable=False),
     Column("decided_by", String, nullable=False),
+    # The agent's investigation: each tool it called, with what it asked and a summary of the answer.
+    Column("trace", JSON, nullable=False, default=list),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
+reviews = Table(
+    "reviews",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("claim_id", ForeignKey("claims.id"), nullable=False, index=True),
+    Column("action", String, nullable=False),  # sign_off or send_back
+    Column("handler", String, nullable=False),
+    Column("note", Text, nullable=False),
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
 )
 

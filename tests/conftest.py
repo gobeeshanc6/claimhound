@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,8 +21,29 @@ def engine() -> Engine:
     return engine
 
 
+class RecordingLink:
+    """Stands in for the agent service: remembers which paused threads the backend resumed."""
+
+    def __init__(self) -> None:
+        self.started: list[str] = []
+        self.resumed: list[tuple[str, dict[str, Any]]] = []
+
+    def start(self, claim_id: str) -> str:
+        self.started.append(claim_id)
+        return f"{claim_id}-started"
+
+    def resume(self, thread_id: str, review: dict[str, Any]) -> None:
+        self.resumed.append((thread_id, review))
+
+
 @pytest.fixture
-def client(engine: Engine) -> Iterator[TestClient]:
-    with TestClient(create_app(engine, agent_api_key=AGENT_KEY)) as test_client:
+def agent_link() -> RecordingLink:
+    return RecordingLink()
+
+
+@pytest.fixture
+def client(engine: Engine, agent_link: RecordingLink) -> Iterator[TestClient]:
+    app = create_app(engine, agent_api_key=AGENT_KEY, agent_link=agent_link)
+    with TestClient(app) as test_client:
         test_client.headers["X-API-Key"] = AGENT_KEY
         yield test_client

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -77,6 +78,13 @@ class ClaimFacts(BaseModel):
     approval_limit: Decimal
 
 
+class TraceStep(BaseModel):
+    tool: str
+    args: dict[str, Any]
+    result: str
+    error: bool = False
+
+
 class DecisionRecord(BaseModel):
     decision: Decision
     payout: Decimal
@@ -85,6 +93,15 @@ class DecisionRecord(BaseModel):
     clause: str
     rationale: str
     decided_by: str
+    trace: list[TraceStep] = []
+    quote: Payout | None = None
+
+
+class Review(BaseModel):
+    action: Literal["sign_off", "send_back"]
+    handler: str
+    note: str
+    created_at: datetime | None
 
 
 class ClaimFile(BaseModel):
@@ -108,6 +125,8 @@ class ClaimFile(BaseModel):
     history: list[HistoryEntry]
     facts: ClaimFacts
     decision: DecisionRecord | None = None
+    reviews: list[Review] = []
+    agent_thread_id: str | None = None
 
 
 class LineCategory(BaseModel):
@@ -130,6 +149,9 @@ class DecisionIn(BaseModel):
     reason_code: str
     clause: str
     rationale: str = Field(min_length=10)
+    # The agent's LangGraph thread, kept so a handler's review can resume it.
+    thread_id: str | None = None
+    trace: list[TraceStep] = []
 
 
 class Outcome(BaseModel):
@@ -139,3 +161,17 @@ class Outcome(BaseModel):
     payout: Decimal
     payment_id: str | None
     needs_sign_off: bool
+
+
+class ReviewIn(BaseModel):
+    handler: str = Field(min_length=2)
+    note: str = ""
+
+
+class ReviewOutcome(BaseModel):
+    claim_id: str
+    action: Literal["sign_off", "send_back"]
+    status: ClaimStatus
+    payout: Decimal
+    payment_id: str | None
+    thread_id: str | None

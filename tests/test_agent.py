@@ -58,15 +58,6 @@ def test_agent_investigates_quotes_and_records_an_approval(client: TestClient):
     assert recorded["quote_id"] == state["proposal"]["quote_id"]
 
 
-def test_large_approval_is_recorded_as_awaiting_sign_off(client: TestClient):
-    claim_id, label = first(lambda lab: float(lab["payout"]) > 1000)
-    model = ScriptedModel(
-        replies=[tool_call("quote_payout", "c1", lines=lines_of(label)), AIMessage("Done.")],
-        decisions=[approval(label)],
-    )
-    assert run(client, model, claim_id)["outcome"]["status"] == "awaiting_sign_off"
-
-
 def test_a_decline_needs_no_quote(client: TestClient):
     claim_id, _ = first(lambda lab: lab["reason_code"] == "pre_existing")
     model = ScriptedModel(

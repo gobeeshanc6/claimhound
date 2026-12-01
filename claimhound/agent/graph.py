@@ -12,11 +12,12 @@ from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
-from langgraph.types import Checkpointer
+from langgraph.types import Checkpointer, interrupt
 from pydantic import BaseModel, Field
 
 from claimhound.agent import prompts
@@ -94,17 +95,47 @@ def build_claim_graph(
             return {}
         return send_back(state, "That decision can't be recorded: " + " ".join(problems))
 
-    def record(state: ClaimState) -> dict[str, Any]:
+    def record(state: ClaimState, config: RunnableConfig) -> dict[str, Any]:
         proposal = state.get("proposal") or {}
         body = {
             key: proposal.get(key)
             for key in ("decision", "quote_id", "reason_code", "clause", "rationale")
         }
+        body["thread_id"] = config.get("configurable", {}).get("thread_id")
+        body["trace"] = trace_of(state["messages"])
         try:
             outcome = api.decide(state["claim_id"], body)
         except BackendRejected as rejected:
             return send_back(state, f"The claims system rejected that decision: {rejected}")
         return {"outcome": outcome}
+
+    def await_sign_off(state: ClaimState) -> dict[str, Any]:
+        outcome = state.get("outcome") or {}
+        review = interrupt(
+            {
+                "claim_id": state["claim_id"],
+                "payout": outcome.get("payout"),
+                "proposal": state.get("proposal"),
+            }
+        )
+        if review.get("action") == "sign_off":
+            return {
+                "outcome": {
+                    **outcome,
+                    "status": "approved",
+                    "payment_id": review.get("payment_id"),
+                    "signed_off_by": review.get("handler"),
+                }
+            }
+        return {
+            "messages": [
+                HumanMessage(prompts.sent_back(review.get("handler"), review.get("note")))
+            ],
+            "proposal": None,
+            "outcome": None,
+            "steps": 0,
+            "attempts": 0,
+        }
 
     def give_up(state: ClaimState) -> dict[str, Any]:
         return {
@@ -131,7 +162,13 @@ def build_claim_graph(
         return "record" if state.get("proposal") is not None else retry(state)
 
     def after_record(state: ClaimState) -> str:
-        return END if state.get("outcome") else retry(state)
+        outcome = state.get("outcome")
+        if not outcome:
+            return retry(state)
+        return "await_sign_off" if outcome.get("status") == "awaiting_sign_off" else END
+
+    def after_sign_off(state: ClaimState) -> str:
+        return END if state.get("outcome") else "investigate"
 
     graph = StateGraph(ClaimState)
     graph.add_node("load", load)
@@ -140,6 +177,7 @@ def build_claim_graph(
     graph.add_node("decide", decide)
     graph.add_node("check", check)
     graph.add_node("record", record)
+    graph.add_node("await_sign_off", await_sign_off)
     graph.add_node("give_up", give_up)
     graph.add_edge(START, "load")
     graph.add_edge("load", "investigate")
@@ -147,7 +185,10 @@ def build_claim_graph(
     graph.add_edge("tools", "investigate")
     graph.add_edge("decide", "check")
     graph.add_conditional_edges("check", after_check, ["record", "investigate", "give_up"])
-    graph.add_conditional_edges("record", after_record, [END, "investigate", "give_up"])
+    graph.add_conditional_edges(
+        "record", after_record, [END, "await_sign_off", "investigate", "give_up"]
+    )
+    graph.add_conditional_edges("await_sign_off", after_sign_off, [END, "investigate"])
     graph.add_edge("give_up", END)
     return graph.compile(checkpointer=checkpointer)
 
@@ -200,3 +241,24 @@ def problems_with(proposal: dict[str, Any], quotes: dict[str, str]) -> list[str]
         elif float(quotes[quote_id]) <= 0:
             problems.append("That quote pays nothing, so the claim is a decline: say why.")
     return problems
+
+
+def trace_of(messages: list[AnyMessage], limit: int = 400) -> list[dict[str, Any]]:
+    """Each tool call in the investigation, with its arguments and a summary of the answer."""
+    results = {m.tool_call_id: m for m in messages if isinstance(m, ToolMessage)}
+    steps = []
+    for message in messages:
+        if not isinstance(message, AIMessage):
+            continue
+        for call in message.tool_calls:
+            answer = results.get(call["id"] or "")
+            text = str(answer.content) if answer is not None else "(no answer)"
+            steps.append(
+                {
+                    "tool": call["name"],
+                    "args": call["args"],
+                    "result": text if len(text) <= limit else text[:limit] + "…",
+                    "error": answer is not None and answer.status == "error",
+                }
+            )
+    return steps

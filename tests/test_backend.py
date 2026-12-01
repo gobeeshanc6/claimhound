@@ -211,3 +211,35 @@ def test_approval_that_pays_nothing_is_rejected(client: TestClient):
     )
     assert response.status_code == 422
     assert "declined, not approved" in response.json()["detail"]
+
+
+def test_assess_asks_the_agent_service_to_run(client: TestClient, agent_link):
+    response = client.post("/api/claims/CLM-2001/assess")
+    assert response.status_code == 202
+    assert response.json()["thread_id"] == "CLM-2001-started"
+    assert agent_link.started == ["CLM-2001"]
+
+
+def test_decisions_keep_the_agents_trace_and_quote(client: TestClient):
+    claim_id = find(
+        "queue", lambda lab: lab["decision"] == "approve" and Decimal(lab["payout"]) <= 1000
+    )
+    label = labels("queue")[claim_id]
+    quote = client.post(
+        f"/api/claims/{claim_id}/quotes", json={"lines": true_categories(label)}
+    ).json()
+    client.post(
+        f"/api/claims/{claim_id}/decision",
+        json={
+            "decision": "approve",
+            "quote_id": quote["id"],
+            "reason_code": "covered",
+            "clause": label["clause"],
+            "rationale": "Covered and paid less the excess.",
+            "trace": [{"tool": "quote_payout", "args": {"lines": []}, "result": "{}"}],
+        },
+    )
+    decision = client.get(f"/api/claims/{claim_id}").json()["decision"]
+    assert decision["trace"][0]["tool"] == "quote_payout"
+    assert decision["quote"]["payout"] == quote["payout"]
+    assert decision["quote"]["steps"][-1] == f"Payout: {quote['payout']}."

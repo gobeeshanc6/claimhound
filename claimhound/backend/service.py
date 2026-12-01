@@ -24,9 +24,12 @@ from claimhound.backend.schemas import (
     Pet,
     Policy,
     Quote,
+    Review,
+    ReviewIn,
+    ReviewOutcome,
 )
 from claimhound.domain.decisions import STATUS_FOR, ClaimStatus, Decision, reason_problems
-from claimhound.domain.payout import PricedLine, calculate_payout
+from claimhound.domain.payout import Payout, PricedLine, calculate_payout
 from claimhound.domain.plans import Category, age_in_years, policy_year_bounds, schedule
 
 
@@ -127,6 +130,15 @@ def claim_file(conn: Connection, claim_id: str) -> ClaimFile:
         history=history,
         facts=_facts(conn, claim, policy, pet, lines),
         decision=_latest_decision(conn, claim_id),
+        reviews=[
+            Review(action=r.action, handler=r.handler, note=r.note, created_at=r.created_at)
+            for r in conn.execute(
+                select(db.reviews)
+                .where(db.reviews.c.claim_id == claim_id)
+                .order_by(db.reviews.c.id)
+            )
+        ],
+        agent_thread_id=claim.agent_thread_id,
     )
 
 
@@ -207,6 +219,7 @@ def record_decision(
             clause=decision.clause,
             rationale=decision.rationale,
             decided_by=decided_by,
+            trace=[step.model_dump() for step in decision.trace],
         )
     )
 
@@ -220,7 +233,11 @@ def record_decision(
         status = ClaimStatus.AWAITING_SIGN_OFF
     else:
         status = STATUS_FOR[decision.decision]
-    conn.execute(db.claims.update().where(db.claims.c.id == claim_id).values(status=status.value))
+    conn.execute(
+        db.claims.update()
+        .where(db.claims.c.id == claim_id)
+        .values(status=status.value, agent_thread_id=decision.thread_id or claim.agent_thread_id)
+    )
     return Outcome(
         claim_id=claim_id,
         status=status,
@@ -231,7 +248,68 @@ def record_decision(
     )
 
 
+def sign_off(conn: Connection, claim_id: str, review: ReviewIn) -> ReviewOutcome:
+    """A handler approves a payout above the approval limit, and it is paid."""
+    claim = _awaiting_sign_off(conn, claim_id)
+    decision = conn.execute(
+        select(db.decisions)
+        .where(db.decisions.c.claim_id == claim_id)
+        .order_by(db.decisions.c.id.desc())
+    ).first()
+    assert decision is not None and decision.quote_id is not None
+    quote_row = conn.execute(select(db.quotes).where(db.quotes.c.id == decision.quote_id)).one()
+    payment_id = _pay(conn, claim, quote_row, approved_by=review.handler, signed_off=True)
+    _review(conn, claim_id, "sign_off", review)
+    _set_status(conn, claim_id, ClaimStatus.APPROVED)
+    return ReviewOutcome(
+        claim_id=claim_id,
+        action="sign_off",
+        status=ClaimStatus.APPROVED,
+        payout=db.from_cents(quote_row.payout_cents),
+        payment_id=payment_id,
+        thread_id=claim.agent_thread_id,
+    )
+
+
+def send_back(conn: Connection, claim_id: str, review: ReviewIn) -> ReviewOutcome:
+    """A handler returns a proposed payout to the agent with a note, to be decided again."""
+    claim = _awaiting_sign_off(conn, claim_id)
+    if len(review.note.strip()) < 5:
+        raise Rejected(
+            "Say why you are sending the claim back: the agent decides again using your note."
+        )
+    _review(conn, claim_id, "send_back", review)
+    _set_status(conn, claim_id, ClaimStatus.RECEIVED)
+    return ReviewOutcome(
+        claim_id=claim_id,
+        action="send_back",
+        status=ClaimStatus.RECEIVED,
+        payout=Decimal(0),
+        payment_id=None,
+        thread_id=claim.agent_thread_id,
+    )
+
+
 # --------------------------------------------------------------------------------------------
+
+
+def _awaiting_sign_off(conn: Connection, claim_id: str) -> Row[Any]:
+    claim = _claim_row(conn, claim_id)
+    if claim.status != ClaimStatus.AWAITING_SIGN_OFF:
+        raise Rejected(f"{claim_id} is not waiting for sign-off ({claim.status}).")
+    return claim
+
+
+def _review(conn: Connection, claim_id: str, action: str, review: ReviewIn) -> None:
+    conn.execute(
+        db.reviews.insert().values(
+            claim_id=claim_id, action=action, handler=review.handler, note=review.note
+        )
+    )
+
+
+def _set_status(conn: Connection, claim_id: str, status: ClaimStatus) -> None:
+    conn.execute(db.claims.update().where(db.claims.c.id == claim_id).values(status=status.value))
 
 
 def _claim_row(conn: Connection, claim_id: str) -> Row[Any]:
@@ -313,7 +391,13 @@ def _latest_decision(conn: Connection, claim_id: str) -> DecisionRecord | None:
     ).first()
     if row is None:
         return None
+    quote = None
+    if row.quote_id:
+        quote_row = conn.execute(select(db.quotes).where(db.quotes.c.id == row.quote_id)).one()
+        quote = Payout.model_validate(quote_row.result)
     return DecisionRecord(
+        trace=row.trace or [],
+        quote=quote,
         decision=Decision(row.decision),
         payout=db.from_cents(row.payout_cents),
         quote_id=row.quote_id,
@@ -324,7 +408,15 @@ def _latest_decision(conn: Connection, claim_id: str) -> DecisionRecord | None:
     )
 
 
-def _pay(conn: Connection, claim: Row[Any], quote_row: Row[Any], approved_by: str) -> str:
+def _pay(
+    conn: Connection,
+    claim: Row[Any],
+    quote_row: Row[Any],
+    approved_by: str,
+    signed_off: bool = False,
+) -> str:
+    if db.from_cents(quote_row.payout_cents) > schedule().approval_limit and not signed_off:
+        raise Rejected("A payout above the approval limit needs a claims handler's sign-off.")
     payment_id = f"PAY-{uuid.uuid4().hex[:10]}"
     usage = quote_row.result.get("sublimit_usage", {})
     conn.execute(

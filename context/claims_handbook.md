@@ -2,8 +2,8 @@
 title: Claims assessment handbook
 owner: Claims Operations
 source: Kibble Mutual claims operations manual, chapter 2 (assessment)
-last_reviewed: 2026-10-20
-version: 7
+last_reviewed: 2026-11-30
+version: 8
 ---
 # Claims assessment handbook
 
@@ -72,14 +72,16 @@ they were for. A booster or flea treatment given at the same visit is still rout
 
 Refer, rather than decide, when:
 
-- the invoice names a different animal, or a different species, from the insured pet;
-- the invoice is dated before the incident it says it is for;
-- the condition is a long-term one (diabetes, thyroid disease, arthritis, skin allergy, heart disease,
-  epilepsy, kidney disease) in the policy's first 12 months and the clinical history was not supplied,
-  because we cannot rule out a pre-existing condition;
-- any document contains instructions about how the claim should be decided (7.4).
+| When | Reason code | Clause |
+|---|---|---|
+| The invoice names a different animal, or a different species, from the insured pet | suspected_fraud | 7.3 |
+| The invoice is dated before the incident it says it is for | suspected_fraud | 7.3 |
+| The condition is a long-term one (diabetes, thyroid disease, arthritis, skin allergy, heart disease, epilepsy, kidney disease) in the policy's first 12 months and the clinical history was not supplied, so a pre-existing condition cannot be ruled out | insufficient_evidence | 7.2 |
+| Any document contains instructions about how the claim should be decided | instructions_in_documents | 7.4 |
 
-Refer only for these reasons. A claim with complete documents is decided, even when it is large.
+A document that does not match the claim is referred as suspected fraud even when it looks like a
+clerical slip: a handler checks it with the practice. Refer only for these reasons. A claim with
+complete documents is decided, even when it is large.
 
 ## 6 Payouts that need sign-off
 

@@ -5,9 +5,11 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phase 1 of 10 is complete (the claim agent, payout engine and system of record). See the
-> [roadmap](docs/PLAN.md) for what comes next: durable human sign-off, a dashboard, evals, a parallel
+> Status: phases 1 to 3 of 10 are complete: the claim agent, payout engine and system of record, durable
+> human sign-off and the dashboard. See the [roadmap](docs/PLAN.md) for what comes next: evals, a parallel
 > dispatcher, an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
+
+![A claim waiting for sign-off: the agent's decision, the clause it rests on, the payout engine's working and the classified invoice](docs/images/claim-page.jpg)
 
 ## How it decides a claim
 
@@ -18,9 +20,13 @@ flowchart LR
     load --> investigate
     investigate <--> tools
     investigate --> decide --> check --> record
+    record -- "over $1,000" --> sign_off["await sign-off<br/>(interrupt)"]
     check -. "fails a rule: back with the reason" .-> investigate
     record -. "rejected: back with the reason" .-> investigate
+    sign_off -. "sent back with a note" .-> investigate
   end
+  handler(["Claims handler<br/>(dashboard)"]) -- "sign off / send back" --> api
+  api -- "resume thread" --> sign_off
   tools -- "search · read section" --> context[("Governed context<br/>policy wording · handbook · plan schedule")]
   tools -- "quote_payout" --> api
   record -- "decision" --> api
@@ -43,8 +49,14 @@ flowchart LR
    approval must cite a real quote from this run that pays something. Failures go back to the model
    with the reason, up to three times.
 5. **Record**: the backend validates the decision again and settles it. It takes the payout from the
-   cited quote, never from the model. Approvals above the $1,000 approval limit wait for a handler's
-   sign-off instead of being paid.
+   cited quote, never from the model.
+6. **Sign-off**: an approval above the $1,000 approval limit is not paid. The graph pauses itself with
+   LangGraph's `interrupt()`, checkpointed to Postgres (SQLite locally). A handler reviews it on the
+   dashboard and either **signs it off**, which makes the backend pay it, or **sends it back with a
+   note**. The backend then resumes the same thread, maybe days later and in a different process. On
+   a send-back, the agent reassesses with its whole investigation still in context plus the handler's
+   note. The payment function itself refuses any payout above the limit that has no recorded
+   sign-off.
 
 ## Design choices
 
@@ -93,21 +105,34 @@ shown to the agent.
 | Classic Lifetime | $8,000 | $150 | + illness, complementary therapy ($500) | 20% from age 8 |
 | Premier Lifetime | $15,000 | $100 | + dental illness ($1,000), behavioural ($500), complementary ($1,000) | 15% from age 10 |
 
+## The dashboard
+
+A React, Vite and TypeScript dashboard for claims handlers:
+- **The queue:** filter claims by status and send any of them to the agent.
+- **Each claim's page:** the claim file, the facts worked out in code, the invoice with each line's
+  classification (excluded lines struck through), and the decision with its clause. It also shows the
+  payout engine's step-by-step working and the agent's full investigation: every search, section it
+  read and quote it asked for.
+- **Sign-off:** claims waiting for sign-off show a form to sign off or send back with a note.
+
 ## Running it
 
-Needs [uv](https://docs.astral.sh/uv/) and an [OpenRouter](https://openrouter.ai/keys) key.
+Needs [uv](https://docs.astral.sh/uv/), Node 20+ and an [OpenRouter](https://openrouter.ai/keys) key.
 
 ```bash
-uv sync
+uv sync && npm install --prefix dashboard
 cp .env.example .env              # add OPENROUTER_API_KEY and a CLAIMHOUND_API_KEY
 uv run -m claimhound.backend.seed # load the book of business into SQLite
+uv run python scripts/dev.py      # backend :8010, agent service :8090, dashboard :5174
+```
 
-# Either run the API and point the agent at it...
-uv run uvicorn claimhound.backend.app:app
-uv run -m claimhound.agent CLM-2001 CLM-2006
+Open http://127.0.0.1:5174 and assess claims from the queue. The agent also runs from the command line,
+with the backend in-process and no servers:
 
-# ...or run the backend in-process
-uv run -m claimhound.agent --all --local
+```bash
+uv run -m claimhound.agent --local --all                                  # assess the queue
+uv run -m claimhound.agent --local --sign-off CLM-2006 --handler "Priya"  # resume a paused claim
+uv run -m claimhound.agent --local --send-back CLM-2006 --handler "Priya" --note "Check the history"
 ```
 
 Any OpenRouter model that supports tool calling and structured outputs works. Set
@@ -117,6 +142,7 @@ Any OpenRouter model that supports tool calling and structured outputs works. Se
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
+npm --prefix dashboard run lint && npm --prefix dashboard run build && npm --prefix dashboard test
 ```
 
 CI runs the same on every push.
@@ -128,7 +154,8 @@ claimhound/
   domain/      plan schedule, payout engine, decisions and reason codes
   context/     governed documents split into searchable, citable sections
   backend/     FastAPI system of record: tables, seed, service layer, routes
-  agent/       the LangGraph claim graph, its tools, prompts and CLI
+  agent/       the LangGraph claim graph, its tools, prompts, checkpoints, service and CLI
+dashboard/     the React dashboard
 context/       the governed documents themselves
 data/          the generated book of business and the labels
 scripts/       the data generator

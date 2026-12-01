@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         default="sqlite:///claimhound.db", validation_alias=AliasChoices("DATABASE_URL")
     )
     api_url: str = Field(
-        default="http://127.0.0.1:8000", validation_alias=AliasChoices("CLAIMHOUND_API_URL")
+        default="http://127.0.0.1:8010", validation_alias=AliasChoices("CLAIMHOUND_API_URL")
     )
     # The claim agent's key for the backend's agent routes (sent as X-API-Key).
     api_key: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_API_KEY"))
@@ -24,6 +24,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("CLAIMHOUND_AGENT_MODEL"),
     )
     agent_max_steps: int = 24
+    # Local checkpoints for the claim graph when DATABASE_URL is SQLite.
+    checkpoint_path: str = Field(
+        default="checkpoints.db", validation_alias=AliasChoices("CLAIMHOUND_CHECKPOINTS")
+    )
+    # The agent service, which the backend tells when a handler reviews a paused claim.
+    agent_service_url: str = Field(
+        default="", validation_alias=AliasChoices("CLAIMHOUND_AGENT_URL")
+    )
 
 
 @cache
