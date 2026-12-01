@@ -147,3 +147,16 @@ select, textarea {
 .trace { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .trace pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; background: var(--bg); padding: 0.6rem; border-radius: 6px; max-height: 16rem; overflow: auto; }
 .trace .failed summary { color: var(--warn); }
+
+.nav { display: flex; gap: 1.25rem; margin-right: auto; margin-left: 2.5rem; }
+.nav a { color: var(--muted); font-weight: 550; }
+.nav a.active { color: var(--text); }
+.nav a:hover { text-decoration: none; color: var(--text); }
+code { font-size: 0.85em; background: var(--grey-soft); padding: 0.1rem 0.35rem; border-radius: 5px; }
+.strong { font-weight: 650; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; display: flex; flex-direction: column; }
+.tile-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.tile-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile-note { font-size: 0.8rem; }
+.toggle { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; color: var(--muted); }

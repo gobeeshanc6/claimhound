@@ -114,6 +114,55 @@ export interface ClaimFile {
   agent_thread_id: string | null
 }
 
+export interface EvalMetrics {
+  claims: number
+  accuracy: number
+  decision_accuracy: number
+  reason_accuracy: number
+  clause_accuracy: number
+  cost_of_mistakes: string
+  cost_of_mistakes_per_claim: string
+  straight_through_rate: number
+  judge_grade: number | null
+  model_cost_usd: string
+  model_cost_per_claim_usd: string
+  seconds_per_claim: number
+}
+
+export interface EvalOutcome {
+  decision: string | null
+  payout: string
+  reason_code: string | null
+  clause: string | null
+}
+
+export interface EvalItem {
+  claim_id: string
+  source_id: string
+  expected?: EvalOutcome & { reason: string }
+  actual?: EvalOutcome & { rationale: string }
+  correct?: boolean
+  reason_correct?: boolean
+  cost_of_mistake?: string
+  mistake?: string | null
+  judge?: { grade: number; same_grounds: boolean; reasoning: string } | null
+  seconds?: number
+  cost_usd?: string
+  error?: string | null
+}
+
+export interface EvalRun {
+  id: string
+  set_name: string
+  model: string
+  status: 'running' | 'finished'
+  claims: number
+  metrics: EvalMetrics | null
+  started_at: string | null
+  finished_at: string | null
+  items: EvalItem[]
+}
+
 export class ApiError extends Error {}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -135,6 +184,8 @@ export const api = {
   assess: (id: string) => request<{ thread_id: string }>(`/api/claims/${id}/assess`, { method: 'POST' }),
   signOff: (id: string, handler: string, note: string) =>
     request(`/api/claims/${id}/sign-off`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
+  evals: () => request<EvalRun[]>('/api/evals'),
+  evalRun: (id: string) => request<EvalRun>(`/api/evals/${id}`),
   sendBack: (id: string, handler: string, note: string) =>
     request(`/api/claims/${id}/send-back`, { method: 'POST', body: JSON.stringify({ handler, note }) }),
 }

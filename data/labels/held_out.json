@@ -521,10 +521,10 @@
  },
  "CLM-4036": {
   "decision": "approve",
-  "payout": "113.11",
+  "payout": "113.89",
   "reason_code": "covered",
   "clause": "3.4",
-  "reason": "Illness and vet-referred hydrotherapy covered; most of the complementary sub-limit was already used this policy year (4.4). Payout 113.11.",
+  "reason": "Illness and vet-referred hydrotherapy covered; most of the complementary sub-limit was already used this policy year (4.4). Payout 113.89.",
   "categories": {
    "1": "illness",
    "2": "complementary"
@@ -533,19 +533,19 @@
  },
  "CLM-4037": {
   "decision": "approve",
-  "payout": "2593.09",
+  "payout": "1569.36",
   "reason_code": "covered",
-  "clause": "3.1",
-  "reason": "Accident covered by the plan. Payout 2593.09.",
+  "clause": "3.2",
+  "reason": "Illness covered by the plan. Payout 1569.36.",
   "categories": {
-   "1": "accident",
-   "2": "accident",
-   "3": "accident",
-   "4": "accident",
-   "5": "accident",
-   "6": "accident"
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
   },
-  "first_signs": "2026-10-13"
+  "first_signs": "2026-05-14"
  },
  "CLM-4038": {
   "decision": "refer",

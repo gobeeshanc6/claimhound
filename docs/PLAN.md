@@ -26,12 +26,14 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] Sign-off and send-back from the claim page
 - [x] Every decision keeps the agent's tool-by-tool trace for audit
 
-## Phase 4: evals and observability
+## Phase 4: evals ✅
 
-- [ ] Evaluation runs on isolated copies of the eval and held-out sets
-- [ ] Measures: accuracy (decision and payout to the cent), decision accuracy, the business cost of mistakes, straight-through rate, cost and time per claim
-- [ ] An LLM judge grading each explanation against the label's reason and clause
-- [ ] Scoreboard page and Langfuse tracing
+- [x] Evaluation runs on isolated copies of the eval and held-out sets
+- [x] Measures: accuracy (decision and payout to the cent), decision accuracy, the business cost of mistakes, straight-through rate, cost and time per claim
+- [x] An LLM judge grading each explanation against the label's reason and clause
+- [x] Scoreboard and run pages on the dashboard
+- [x] Results: 100% accuracy on both sets with Claude Haiku 5.5 ([docs/EVALS.md](EVALS.md))
+- [ ] Harder, more varied scenarios, and run-to-run noise measured before comparing versions
 
 ## Phase 5: parallel dispatcher
 

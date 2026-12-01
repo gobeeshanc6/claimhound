@@ -29,3 +29,11 @@ export function humanise(code: string): string {
   const text = code.replaceAll('_', ' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+export function percent(share: number | null | undefined): string {
+  return share == null ? '–' : `${(share * 100).toFixed(1)}%`
+}
+
+export function setName(name: string): string {
+  return name === 'held_out' ? 'Held-out' : 'Eval'
+}

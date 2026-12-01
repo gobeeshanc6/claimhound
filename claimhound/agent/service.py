@@ -23,8 +23,8 @@ from pydantic import BaseModel
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.graph import build_claim_graph
-from claimhound.agent.llm import chat_model
 from claimhound.config import settings
+from claimhound.llm import chat_model
 
 log = logging.getLogger(__name__)
 

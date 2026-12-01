@@ -24,6 +24,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("CLAIMHOUND_AGENT_MODEL"),
     )
     agent_max_steps: int = 24
+    judge_model: str = Field(
+        default="anthropic/claude-sonnet-5.5",
+        validation_alias=AliasChoices("CLAIMHOUND_JUDGE_MODEL"),
+    )
     # Local checkpoints for the claim graph when DATABASE_URL is SQLite.
     checkpoint_path: str = Field(
         default="checkpoints.db", validation_alias=AliasChoices("CLAIMHOUND_CHECKPOINTS")

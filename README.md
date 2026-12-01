@@ -5,9 +5,21 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 3 of 10 are complete: the claim agent, payout engine and system of record, durable
-> human sign-off and the dashboard. See the [roadmap](docs/PLAN.md) for what comes next: evals, a parallel
-> dispatcher, an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
+> Status: phases 1 to 4 of 10 are complete: the claim agent, payout engine and system of record, durable
+> human sign-off, the dashboard and evaluations. See the [roadmap](docs/PLAN.md) for what comes next: a
+> parallel dispatcher, an MCP context layer, injection screening, a self-improving agent, a Copilot and AWS.
+
+## Results
+
+On 76 labelled claims (the eval and held-out sets), with Claude Haiku 5.5 as the agent:
+
+| Set | Accuracy (decision and payout to the cent) | Straight through | Cost of mistakes | Explanations (judge, 0 to 3) | Cost a claim |
+|---|---|---|---|---|---|
+| eval (38) | 100% | 89.5% | $0 | 2.87 | $0.0067 |
+| held_out (38) | 100% | 89.5% | $0 | 2.95 | $0.0066 |
+
+The 10.5% not straight through are exactly the claims that should go to a handler. The claims are
+synthetic and the sets share scenarios. [How it's measured, and what the numbers don't show](docs/EVALS.md).
 
 ![A claim waiting for sign-off: the agent's decision, the clause it rests on, the payout engine's working and the classified invoice](docs/images/claim-page.jpg)
 
@@ -115,6 +127,15 @@ A React, Vite and TypeScript dashboard for claims handlers:
   read and quote it asked for.
 - **Sign-off:** claims waiting for sign-off show a form to sign off or send back with a note.
 
+## Evaluations
+
+`uv run -m claimhound.evals --set eval --local` has the agent decide fresh copies of a labelled set. The
+backend scores the decisions against the labels, which the agent never sees, and an LLM judge grades
+each explanation. Each run reports the measures a claims operation cares about: accuracy, the business
+cost of mistakes (a wrongful decline costs a complaint, a wrongful approval costs the payout),
+straight-through rate, and model cost and time per claim. The dashboard's Evaluations page shows every
+run and every claim's expected and actual outcome. See [docs/EVALS.md](docs/EVALS.md).
+
 ## Running it
 
 Needs [uv](https://docs.astral.sh/uv/), Node 20+ and an [OpenRouter](https://openrouter.ai/keys) key.
@@ -155,6 +176,7 @@ claimhound/
   context/     governed documents split into searchable, citable sections
   backend/     FastAPI system of record: tables, seed, service layer, routes
   agent/       the LangGraph claim graph, its tools, prompts, checkpoints, service and CLI
+  evals/       scoring, the LLM judge, labels and the evaluation runner
 dashboard/     the React dashboard
 context/       the governed documents themselves
 data/          the generated book of business and the labels

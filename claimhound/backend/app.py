@@ -6,14 +6,15 @@ uv run uvicorn claimhound.backend.app:app --port 8010 --reload
 import secrets
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from sqlalchemy import Connection, Engine
 
-from claimhound.backend import service
+from claimhound.backend import evals, service
 from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
@@ -28,6 +29,8 @@ from claimhound.backend.schemas import (
 )
 from claimhound.config import settings
 from claimhound.domain.plans import Schedule, schedule
+from claimhound.evals.judge import Judge, make_judge
+from claimhound.llm import chat_model
 
 
 def connection(request: Request) -> Iterator[Connection]:
@@ -54,6 +57,7 @@ def create_app(
     agent_api_key: str | None = None,
     agent_link: AgentLink | None = None,
     link_agent: bool = True,
+    judge: Judge | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ClaimHound", summary="Kibble Mutual's claims system of record")
     app.state.engine = engine or make_engine(settings().database_url)
@@ -61,6 +65,7 @@ def create_app(
     if agent_link is None and link_agent and settings().agent_service_url:
         agent_link = HTTPAgentLink(settings().agent_service_url)
     app.state.agent_link = agent_link
+    app.state.judge = judge
 
     @app.exception_handler(service.NotFound)
     async def not_found(_: Request, error: service.NotFound) -> JSONResponse:
@@ -122,9 +127,50 @@ def create_app(
         _resume_agent(request, background, outcome, body)
         return outcome
 
+    @app.get("/api/evals")
+    def eval_runs(conn: Conn) -> list[evals.EvalRun]:
+        return evals.runs(conn)
+
+    @app.get("/api/evals/{run_id}")
+    def eval_run(conn: Conn, run_id: str) -> evals.EvalRun:
+        return evals.detail(conn, run_id)
+
+    @app.post("/api/evals")
+    def start_eval(conn: Conn, _: Agent, body: EvalStart) -> evals.EvalStarted:
+        return evals.start(conn, body.set, body.model, body.limit)
+
+    @app.post("/api/evals/{run_id}/finish")
+    def finish_eval(
+        conn: Conn, _: Agent, request: Request, run_id: str, body: EvalFinish
+    ) -> evals.EvalRun:
+        return evals.finish(conn, run_id, body.claims, _judge(request))
+
+    @app.post("/api/evals/{run_id}/regrade")
+    def regrade_eval(conn: Conn, _: Agent, request: Request, run_id: str) -> evals.EvalRun:
+        return evals.regrade(conn, run_id, _judge(request))
+
     if DASHBOARD.is_dir():  # the built dashboard, served beside the API
         app.mount("/", StaticFiles(directory=DASHBOARD, html=True), name="dashboard")
     return app
+
+
+class EvalStart(BaseModel):
+    set: Literal["eval", "held_out"]
+    model: str
+    limit: int | None = None  # the first N claims of the set, for a quick check
+
+
+class EvalFinish(BaseModel):
+    claims: list[evals.ClaimTelemetry]
+
+
+def _judge(request: Request) -> Judge | None:
+    """The LLM judge, built on first use, or none when no model key is configured."""
+    if request.app.state.judge is None and settings().openrouter_api_key:
+        request.app.state.judge = make_judge(
+            chat_model(settings(), settings().judge_model, max_tokens=800)
+        )
+    return request.app.state.judge
 
 
 def _resume_agent(

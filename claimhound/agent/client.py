@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from contextlib import nullcontext
 from typing import Any, Protocol
 
 import httpx
@@ -20,8 +22,9 @@ class HTTPClient(Protocol):
 
 
 class ClaimsAPI:
-    def __init__(self, http: HTTPClient) -> None:
+    def __init__(self, http: HTTPClient, lock: threading.Lock | None = None) -> None:
         self.http = http
+        self.lock = lock  # set when the HTTP client can't be shared between threads
 
     @classmethod
     def from_settings(cls, settings: Settings) -> ClaimsAPI:
@@ -43,8 +46,20 @@ class ClaimsAPI:
     def decide(self, claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", f"/api/claims/{claim_id}/decision", json=decision)
 
+    def start_eval(self, set_name: str, model: str, limit: int | None = None) -> dict[str, Any]:
+        return self._call(
+            "POST", "/api/evals", json={"set": set_name, "model": model, "limit": limit}
+        )
+
+    def finish_eval(self, run_id: str, claims: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._call("POST", f"/api/evals/{run_id}/finish", json={"claims": claims})
+
+    def regrade_eval(self, run_id: str) -> dict[str, Any]:
+        return self._call("POST", f"/api/evals/{run_id}/regrade")
+
     def _call(self, method: str, path: str, **kwargs: Any) -> Any:
-        response = self.http.request(method, path, **kwargs)
+        with self.lock or nullcontext():
+            response = self.http.request(method, path, **kwargs)
         if response.status_code == 422:
             detail = response.json().get("detail")
             raise BackendRejected(detail if isinstance(detail, str) else str(detail))

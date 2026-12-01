@@ -606,6 +606,7 @@ class Case:
             "sex": rng.choice(["male", "female"]),
             "date_of_birth": born,
         }
+        start = max(start, born + timedelta(days=180))  # pets are insured from six months old
         self.policy = {
             "id": f"POL-{n}",
             "customer_id": self.customer["id"],
@@ -628,6 +629,15 @@ class Case:
                 "note": note,
             }
         )
+
+    def before_start(self, earliest: int, latest: int) -> date:
+        """A day `earliest` to `latest` days before the policy started, once the pet was 4 months old."""
+        start = self.policy["start_date"]
+        floor = self.pet["date_of_birth"] + timedelta(days=120)
+        latest_day = start - timedelta(days=earliest)
+        earliest_day = max(floor, start - timedelta(days=latest))
+        span = max(0, (latest_day - earliest_day).days)
+        return earliest_day + timedelta(days=self.rng.randint(0, span))
 
     def routine_history(self, before: date) -> None:
         born = self.pet["date_of_birth"]
@@ -1012,7 +1022,7 @@ def unrelated_history(case: Case) -> None:
     case.new_holder(plan, condition.species[0], treatment, _young(plan), start)
     case.routine_history(treatment)
     other = rng.choice([key for key in UNRELATED_HISTORY if key != condition.key])
-    case.add_history(start - timedelta(days=rng.randint(30, 200)), UNRELATED_HISTORY[other])
+    case.add_history(case.before_start(30, 200), UNRELATED_HISTORY[other])
     lines = case.priced(list(condition.lines), C.ILLNESS)
     case.claim(
         condition=condition,
@@ -1036,6 +1046,7 @@ def recurrence_after_start(case: Case) -> None:
     treatment = _treatment(rng)
     start = _settled_start(rng, treatment)
     case.new_holder(plan, condition.species[0], treatment, _young(plan), start)
+    start = case.policy["start_date"]
     case.routine_history(start)
     case.add_history(start + timedelta(days=rng.randint(40, 150)), condition.related_history)
     lines = case.priced(list(condition.lines), C.ILLNESS)
@@ -1086,7 +1097,7 @@ def pre_existing(case: Case) -> None:
     start = _settled_start(rng, treatment)
     case.new_holder(plan, condition.species[0], treatment, _young(plan), start)
     case.routine_history(treatment)
-    case.add_history(start - timedelta(days=rng.randint(20, 240)), condition.related_history)
+    case.add_history(case.before_start(20, 240), condition.related_history)
     lines = case.priced(list(condition.lines), C.ILLNESS)
     case.claim(
         condition=condition,

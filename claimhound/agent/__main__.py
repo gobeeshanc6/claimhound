@@ -12,6 +12,7 @@ uv run -m claimhound.agent --local --send-back CLM-2006 --handler "Priya Rahman"
 from __future__ import annotations
 
 import argparse
+import threading
 import time
 import uuid
 from typing import Any
@@ -21,9 +22,9 @@ from langgraph.types import Command
 from claimhound.agent.checkpoints import open_checkpointer
 from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.graph import build_claim_graph
-from claimhound.agent.llm import chat_model
 from claimhound.agent.service import run_config
 from claimhound.config import settings
+from claimhound.llm import chat_model
 
 
 def main() -> None:
@@ -91,9 +92,8 @@ def local_api() -> ClaimsAPI:
     from claimhound.backend.app import create_app
 
     key = settings().api_key or "local"
-    return ClaimsAPI(
-        TestClient(create_app(agent_api_key=key, link_agent=False), headers={"X-API-Key": key})
-    )
+    app = create_app(agent_api_key=key, link_agent=False)  # this process resumes the graph itself
+    return ClaimsAPI(TestClient(app, headers={"X-API-Key": key}), lock=threading.Lock())
 
 
 if __name__ == "__main__":

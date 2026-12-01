@@ -149,6 +149,29 @@ payments = Table(
 )
 
 
+eval_runs = Table(
+    "eval_runs",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("set_name", String, nullable=False),
+    Column("model", String, nullable=False),
+    Column("status", String, nullable=False),  # running or finished
+    Column("claims", Integer, nullable=False),
+    Column("metrics", JSON),
+    Column("started_at", DateTime(timezone=True), server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True)),
+)
+
+eval_items = Table(
+    "eval_items",
+    metadata,
+    Column("run_id", ForeignKey("eval_runs.id"), primary_key=True),
+    Column("claim_id", ForeignKey("claims.id"), primary_key=True),  # the run's copy of the claim
+    Column("source_id", String, nullable=False),  # the labelled claim it was copied from
+    Column("result", JSON),  # expected, actual, score, judge's verdict and telemetry
+)
+
+
 def to_cents(amount: Decimal | str) -> int:
     return int((Decimal(str(amount)) * 100).to_integral_value())
 
@@ -160,6 +183,6 @@ def from_cents(cents: int) -> Decimal:
 def make_engine(url: str) -> Engine:
     if url in {"sqlite://", "sqlite:///:memory:"}:
         return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
-    if url.startswith("sqlite"):
-        return create_engine(url, connect_args={"check_same_thread": False})
+    if url.startswith("sqlite"):  # evaluations write from many threads at once: wait for the lock
+        return create_engine(url, connect_args={"check_same_thread": False, "timeout": 30})
     return create_engine(url, pool_pre_ping=True)

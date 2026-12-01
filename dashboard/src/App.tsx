@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useRoute } from './hooks'
 import { ClaimPage } from './pages/ClaimPage'
+import { EvalRunPage } from './pages/EvalRunPage'
+import { EvalsPage } from './pages/EvalsPage'
 import { QueuePage } from './pages/QueuePage'
 
 // Until handlers sign in (phase 7), the dashboard asks who is reviewing.
@@ -12,6 +14,16 @@ export default function App() {
   useEffect(() => localStorage.setItem('handler', handler), [handler])
 
   const claim = route.match(/^#\/claims\/([\w-]+)$/)
+  const evalRun = route.match(/^#\/evals\/([\w-]+)$/)
+  const page = claim ? (
+    <ClaimPage key={claim[1]} id={claim[1]} handler={handler} />
+  ) : evalRun ? (
+    <EvalRunPage key={evalRun[1]} id={evalRun[1]} />
+  ) : route.startsWith('#/evals') ? (
+    <EvalsPage />
+  ) : (
+    <QueuePage />
+  )
 
   return (
     <>
@@ -20,6 +32,10 @@ export default function App() {
           <img src="/favicon.svg" alt="" width={26} height={26} />
           ClaimHound <span className="muted">· Kibble Mutual claims</span>
         </a>
+        <nav className="nav">
+          <a href="#/" className={route.startsWith('#/evals') ? '' : 'active'}>Queue</a>
+          <a href="#/evals" className={route.startsWith('#/evals') ? 'active' : ''}>Evaluations</a>
+        </nav>
         <label className="handler">
           Reviewing as
           <select value={handler} onChange={(event) => setHandler(event.target.value)}>
@@ -29,7 +45,7 @@ export default function App() {
           </select>
         </label>
       </header>
-      {claim ? <ClaimPage key={claim[1]} id={claim[1]} handler={handler} /> : <QueuePage />}
+      {page}
     </>
   )
 }

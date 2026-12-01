@@ -42,8 +42,8 @@
   },
   {
    "id": "CUS-1009",
-   "name": "Rory Dhillon",
-   "email": "rory.dhillon39@example.com"
+   "name": "Callum Zielinski",
+   "email": "callum.zielinski39@example.com"
   },
   {
    "id": "CUS-1010",
@@ -597,11 +597,11 @@
   {
    "id": "PET-1009",
    "customer_id": "CUS-1009",
-   "name": "Bear",
+   "name": "Willow",
    "species": "dog",
-   "breed": "Golden Retriever",
+   "breed": "Whippet",
    "sex": "female",
-   "date_of_birth": "2022-10-01"
+   "date_of_birth": "2022-10-25"
   },
   {
    "id": "PET-1010",
@@ -1443,11 +1443,11 @@
   {
    "id": "PET-1103",
    "customer_id": "CUS-1103",
-   "name": "Bear",
+   "name": "Pepper",
    "species": "dog",
    "breed": "Springer Spaniel",
    "sex": "male",
-   "date_of_birth": "2023-06-08"
+   "date_of_birth": "2020-02-10"
   },
   {
    "id": "PET-1104",
@@ -1528,7 +1528,7 @@
    "customer_id": "CUS-1008",
    "pet_id": "PET-1008",
    "plan_id": "ACCIDENT",
-   "start_date": "2022-09-20",
+   "start_date": "2025-08-22",
    "status": "active",
    "end_date": null
   },
@@ -1537,7 +1537,7 @@
    "customer_id": "CUS-1009",
    "pet_id": "PET-1009",
    "plan_id": "CLASSIC",
-   "start_date": "2025-04-11",
+   "start_date": "2024-05-14",
    "status": "active",
    "end_date": null
   },
@@ -1546,7 +1546,7 @@
    "customer_id": "CUS-1010",
    "pet_id": "PET-1010",
    "plan_id": "CLASSIC",
-   "start_date": "2022-12-03",
+   "start_date": "2023-04-02",
    "status": "active",
    "end_date": null
   },
@@ -1573,7 +1573,7 @@
    "customer_id": "CUS-1013",
    "pet_id": "PET-1013",
    "plan_id": "CLASSIC",
-   "start_date": "2024-12-09",
+   "start_date": "2025-07-23",
    "status": "active",
    "end_date": null
   },
@@ -1681,7 +1681,7 @@
    "customer_id": "CUS-1025",
    "pet_id": "PET-1025",
    "plan_id": "PREMIER",
-   "start_date": "2025-02-06",
+   "start_date": "2025-04-21",
    "status": "active",
    "end_date": null
   },
@@ -1771,7 +1771,7 @@
    "customer_id": "CUS-1035",
    "pet_id": "PET-1035",
    "plan_id": "CLASSIC",
-   "start_date": "2023-03-04",
+   "start_date": "2024-04-25",
    "status": "active",
    "end_date": null
   },
@@ -1780,7 +1780,7 @@
    "customer_id": "CUS-1036",
    "pet_id": "PET-1036",
    "plan_id": "CLASSIC",
-   "start_date": "2025-06-11",
+   "start_date": "2025-08-07",
    "status": "cancelled",
    "end_date": "2026-04-10"
   },
@@ -1870,7 +1870,7 @@
    "customer_id": "CUS-1046",
    "pet_id": "PET-1046",
    "plan_id": "ACCIDENT",
-   "start_date": "2023-03-19",
+   "start_date": "2024-06-20",
    "status": "active",
    "end_date": null
   },
@@ -1888,7 +1888,7 @@
    "customer_id": "CUS-1048",
    "pet_id": "PET-1048",
    "plan_id": "CLASSIC",
-   "start_date": "2025-08-30",
+   "start_date": "2025-11-16",
    "status": "active",
    "end_date": null
   },
@@ -1924,7 +1924,7 @@
    "customer_id": "CUS-1052",
    "pet_id": "PET-1052",
    "plan_id": "CLASSIC",
-   "start_date": "2024-10-25",
+   "start_date": "2025-04-21",
    "status": "active",
    "end_date": null
   },
@@ -1951,7 +1951,7 @@
    "customer_id": "CUS-1055",
    "pet_id": "PET-1055",
    "plan_id": "CLASSIC",
-   "start_date": "2025-01-23",
+   "start_date": "2025-06-13",
    "status": "active",
    "end_date": null
   },
@@ -1969,7 +1969,7 @@
    "customer_id": "CUS-1057",
    "pet_id": "PET-1057",
    "plan_id": "PREMIER",
-   "start_date": "2022-11-14",
+   "start_date": "2024-08-06",
    "status": "active",
    "end_date": null
   },
@@ -1978,7 +1978,7 @@
    "customer_id": "CUS-1058",
    "pet_id": "PET-1058",
    "plan_id": "CLASSIC",
-   "start_date": "2023-02-10",
+   "start_date": "2024-02-06",
    "status": "active",
    "end_date": null
   },
@@ -2104,7 +2104,7 @@
    "customer_id": "CUS-1072",
    "pet_id": "PET-1072",
    "plan_id": "PREMIER",
-   "start_date": "2024-03-09",
+   "start_date": "2025-04-02",
    "status": "active",
    "end_date": null
   },
@@ -2122,7 +2122,7 @@
    "customer_id": "CUS-1074",
    "pet_id": "PET-1074",
    "plan_id": "ACCIDENT",
-   "start_date": "2025-02-05",
+   "start_date": "2025-11-18",
    "status": "active",
    "end_date": null
   },
@@ -2158,7 +2158,7 @@
    "customer_id": "CUS-1078",
    "pet_id": "PET-1078",
    "plan_id": "PREMIER",
-   "start_date": "2024-04-23",
+   "start_date": "2025-07-30",
    "status": "active",
    "end_date": null
   },
@@ -2230,7 +2230,7 @@
    "customer_id": "CUS-1086",
    "pet_id": "PET-1086",
    "plan_id": "CLASSIC",
-   "start_date": "2025-03-02",
+   "start_date": "2025-04-11",
    "status": "active",
    "end_date": null
   },
@@ -2320,7 +2320,7 @@
    "customer_id": "CUS-1096",
    "pet_id": "PET-1096",
    "plan_id": "CLASSIC",
-   "start_date": "2023-02-05",
+   "start_date": "2025-06-05",
    "status": "active",
    "end_date": null
   },
@@ -2374,7 +2374,7 @@
    "customer_id": "CUS-1102",
    "pet_id": "PET-1102",
    "plan_id": "PREMIER",
-   "start_date": "2024-08-21",
+   "start_date": "2025-01-07",
    "status": "active",
    "end_date": null
   },
@@ -2382,8 +2382,8 @@
    "id": "POL-1103",
    "customer_id": "CUS-1103",
    "pet_id": "PET-1103",
-   "plan_id": "PREMIER",
-   "start_date": "2024-06-16",
+   "plan_id": "CLASSIC",
+   "start_date": "2024-01-17",
    "status": "active",
    "end_date": null
   },
@@ -2466,7 +2466,7 @@
   },
   {
    "pet_id": "PET-1004",
-   "date": "2024-09-11",
+   "date": "2024-05-02",
    "practice": "Harbourside Vets",
    "note": "Mild conjunctivitis in the left eye, antibiotic drops dispensed. Resolved at recheck."
   },
@@ -2520,25 +2520,19 @@
   },
   {
    "pet_id": "PET-1009",
-   "date": "2026-03-03",
-   "practice": "Fernhill Veterinary Practice",
-   "note": "Booster vaccination given. Teeth and heart normal."
-  },
-  {
-   "pet_id": "PET-1009",
-   "date": "2025-07-04",
+   "date": "2025-07-28",
    "practice": "Elm Street Veterinary Clinic",
    "note": "Annual vaccination and health check. No concerns."
   },
   {
    "pet_id": "PET-1009",
-   "date": "2024-08-26",
+   "date": "2024-09-19",
    "practice": "Fernhill Veterinary Practice",
    "note": "Annual vaccination and health check. No concerns."
   },
   {
    "pet_id": "PET-1009",
-   "date": "2023-01-14",
+   "date": "2023-02-07",
    "practice": "Harbourside Vets",
    "note": "Flea and worm treatment dispensed. Weight stable."
   },
@@ -2898,7 +2892,7 @@
   },
   {
    "pet_id": "PET-1028",
-   "date": "2025-06-07",
+   "date": "2025-08-16",
    "practice": "Willow Lane Vets",
    "note": "Small lump noted on the left flank at check-up. Owner to monitor its size."
   },
@@ -2922,7 +2916,7 @@
   },
   {
    "pet_id": "PET-1029",
-   "date": "2023-12-11",
+   "date": "2024-04-18",
    "practice": "Elm Street Veterinary Clinic",
    "note": "Intermittent lameness on the left hind leg after exercise. Rest advised."
   },
@@ -2958,7 +2952,7 @@
   },
   {
    "pet_id": "PET-1031",
-   "date": "2025-06-30",
+   "date": "2025-02-12",
    "practice": "Castlebrook Veterinary Surgery",
    "note": "Vomited twice after scavenging on a walk. Bland diet advised, recovered within two days."
   },
@@ -3108,7 +3102,7 @@
   },
   {
    "pet_id": "PET-1040",
-   "date": "2024-03-23",
+   "date": "2023-12-08",
    "practice": "Willow Lane Vets",
    "note": "Head shaking and a red, itchy left ear. Ear drops dispensed."
   },
@@ -3870,7 +3864,7 @@
   },
   {
    "pet_id": "PET-1082",
-   "date": "2024-03-05",
+   "date": "2024-03-03",
    "practice": "Fernhill Veterinary Practice",
    "note": "Intermittent lameness on the left hind leg after exercise. Rest advised."
   },
@@ -3942,7 +3936,7 @@
   },
   {
    "pet_id": "PET-1086",
-   "date": "2024-10-16",
+   "date": "2025-03-11",
    "practice": "Elm Street Veterinary Clinic",
    "note": "Small lump noted on the left flank at check-up. Owner to monitor its size."
   },
@@ -4128,25 +4122,25 @@
   },
   {
    "pet_id": "PET-1096",
-   "date": "2025-02-06",
+   "date": "2025-03-30",
    "practice": "Fernhill Veterinary Practice",
    "note": "Nail clip and general check. Bright and healthy."
   },
   {
    "pet_id": "PET-1096",
-   "date": "2025-02-05",
+   "date": "2025-02-23",
    "practice": "Oakfield Veterinary Centre",
    "note": "Flea and worm treatment dispensed. Weight stable."
   },
   {
    "pet_id": "PET-1096",
-   "date": "2025-02-06",
+   "date": "2025-03-14",
    "practice": "Meadowbank Animal Clinic",
    "note": "Nail clip and general check. Bright and healthy."
   },
   {
    "pet_id": "PET-1096",
-   "date": "2023-05-15",
+   "date": "2025-09-12",
    "practice": "Castlebrook Veterinary Surgery",
    "note": "Straining to urinate with small amounts of bloody urine. Pain relief given."
   },
@@ -4176,7 +4170,7 @@
   },
   {
    "pet_id": "PET-1098",
-   "date": "2024-08-27",
+   "date": "2024-05-23",
    "practice": "Northgate Pet Hospital",
    "note": "Mild conjunctivitis in the left eye, antibiotic drops dispensed. Resolved at recheck."
   },
@@ -4272,25 +4266,25 @@
   },
   {
    "pet_id": "PET-1103",
-   "date": "2024-01-13",
+   "date": "2021-02-23",
    "practice": "Northgate Pet Hospital",
    "note": "Annual vaccination and health check. No concerns."
   },
   {
    "pet_id": "PET-1103",
-   "date": "2024-10-14",
+   "date": "2022-08-27",
    "practice": "Northgate Pet Hospital",
    "note": "Flea and worm treatment dispensed. Weight stable."
   },
   {
    "pet_id": "PET-1103",
-   "date": "2025-09-12",
+   "date": "2024-06-23",
    "practice": "Meadowbank Animal Clinic",
    "note": "Flea and worm treatment dispensed. Weight stable."
   },
   {
    "pet_id": "PET-1103",
-   "date": "2026-01-02",
+   "date": "2025-02-01",
    "practice": "Willow Lane Vets",
    "note": "Nail clip and general check. Bright and healthy."
   }
@@ -4300,7 +4294,7 @@
    "id": "PAY-5001",
    "policy_id": "POL-1008",
    "claim_id": null,
-   "paid_on": "2026-02-13",
+   "paid_on": "2025-08-29",
    "amount": "4000",
    "sublimit_usage": {}
   },
@@ -4368,7 +4362,7 @@
    "id": "PAY-5009",
    "policy_id": "POL-1102",
    "claim_id": null,
-   "paid_on": "2025-10-21",
+   "paid_on": "2026-04-27",
    "amount": "684.80",
    "sublimit_usage": {
     "complementary": "856.00"
@@ -4650,40 +4644,40 @@
    "set": "queue",
    "policy_id": "POL-1008",
    "pet_id": "PET-1008",
-   "submitted_date": "2026-06-09",
+   "submitted_date": "2026-05-23",
    "treatment_date": "2026-05-20",
-   "practice": "Elm Street Veterinary Clinic",
-   "invoice_number": "INV-19469",
+   "practice": "Harbourside Vets",
+   "invoice_number": "INV-93808",
    "invoice_date": "2026-05-20",
    "invoice_pet_name": "Nala",
    "vet_notes": "Presenting complaint: Nala cut a front paw badly on broken glass during a walk. Incident on 20 May 2026. Findings: 3 cm laceration to the right forepaw pad, bleeding freely. Treatment: Wound cleaned and sutured under sedation, dressing applied, antibiotics dispensed.",
-   "owner_statement": "Nala cut a front paw badly on broken glass during a walk. We went to Elm Street Veterinary Clinic on 20 May 2026.",
+   "owner_statement": "Nala cut a front paw badly on broken glass during a walk. We went to Harbourside Vets on 20 May 2026.",
    "history_supplied": true,
    "lines": [
     {
      "line_no": 1,
      "description": "Consultation",
-     "amount": "65.59"
+     "amount": "80.66"
     },
     {
      "line_no": 2,
      "description": "Sedation",
-     "amount": "161.19"
+     "amount": "141.06"
     },
     {
      "line_no": 3,
      "description": "Wound repair and sutures",
-     "amount": "288.50"
+     "amount": "275.46"
     },
     {
      "line_no": 4,
      "description": "Bandage and dressing",
-     "amount": "50.66"
+     "amount": "35.50"
     },
     {
      "line_no": 5,
      "description": "Antibiotics",
-     "amount": "40.53"
+     "amount": "49.93"
     }
    ]
   },
@@ -4692,14 +4686,14 @@
    "set": "queue",
    "policy_id": "POL-1009",
    "pet_id": "PET-1009",
-   "submitted_date": "2026-05-30",
-   "treatment_date": "2026-05-21",
+   "submitted_date": "2026-06-08",
+   "treatment_date": "2026-05-30",
    "practice": "Fernhill Veterinary Practice",
    "invoice_number": "INV-11482",
-   "invoice_date": "2026-05-21",
-   "invoice_pet_name": "Bear",
-   "vet_notes": "Presenting complaint: Bear was stung on the muzzle by a wasp and the face swelled up. Owner reports the first signs on 21 May 2026. Findings: Facial swelling, breathing normal. Treatment: Antihistamine and steroid injections, observed for an hour.",
-   "owner_statement": "Bear was stung on the muzzle by a wasp and the face swelled up. We went to Fernhill Veterinary Practice on 21 May 2026.",
+   "invoice_date": "2026-05-30",
+   "invoice_pet_name": "Willow",
+   "vet_notes": "Presenting complaint: Willow was stung on the muzzle by a wasp and the face swelled up. Owner reports the first signs on 30 May 2026. Findings: Facial swelling, breathing normal. Treatment: Antihistamine and steroid injections, observed for an hour.",
+   "owner_statement": "Willow was stung on the muzzle by a wasp and the face swelled up. We went to Fernhill Veterinary Practice on 30 May 2026.",
    "history_supplied": true,
    "lines": [
     {
@@ -8473,25 +8467,25 @@
    "set": "held_out",
    "policy_id": "POL-1102",
    "pet_id": "PET-1102",
-   "submitted_date": "2026-05-17",
+   "submitted_date": "2026-05-07",
    "treatment_date": "2026-05-04",
-   "practice": "Harbourside Vets",
-   "invoice_number": "INV-35120",
+   "practice": "Castlebrook Veterinary Surgery",
+   "invoice_number": "INV-24206",
    "invoice_date": "2026-05-04",
    "invoice_pet_name": "Bramble",
-   "vet_notes": "Presenting complaint: Bramble was referred by the vet for hydrotherapy for stiff hips. Owner reports the first signs on 30 April 2026. Findings: Arthritic changes in both hips confirmed at a recent visit. Treatment: Recheck consultation and a vet-referred hydrotherapy course.",
-   "owner_statement": "Bramble was referred by the vet for hydrotherapy for stiff hips. We went to Harbourside Vets on 4 May 2026.",
+   "vet_notes": "Presenting complaint: Bramble was referred by the vet for hydrotherapy for stiff hips. Owner says the signs began 4 days before this visit. Findings: Arthritic changes in both hips confirmed at a recent visit. Treatment: Recheck consultation and a vet-referred hydrotherapy course.",
+   "owner_statement": "Bramble was referred by the vet for hydrotherapy for stiff hips. We went to Castlebrook Veterinary Surgery on 4 May 2026.",
    "history_supplied": true,
    "lines": [
     {
      "line_no": 1,
      "description": "Consultation",
-     "amount": "69.11"
+     "amount": "69.89"
     },
     {
      "line_no": 2,
      "description": "Hydrotherapy course, vet referred (8 sessions)",
-     "amount": "480.13"
+     "amount": "392.95"
     }
    ]
   },
@@ -8500,14 +8494,14 @@
    "set": "held_out",
    "policy_id": "POL-1103",
    "pet_id": "PET-1103",
-   "submitted_date": "2026-10-30",
-   "treatment_date": "2026-10-13",
+   "submitted_date": "2026-06-01",
+   "treatment_date": "2026-05-15",
    "practice": "Fernhill Veterinary Practice",
    "invoice_number": "INV-12938",
-   "invoice_date": "2026-10-13",
-   "invoice_pet_name": "Bear",
-   "vet_notes": "Presenting complaint: Bear started vomiting repeatedly after being seen chewing a sock. Incident on 13 October 2026. Findings: Painful abdomen. X-rays show a foreign body in the small intestine. Treatment: Exploratory surgery to remove the sock from the intestine, one night in hospital on fluids.",
-   "owner_statement": "Bear started vomiting repeatedly after being seen chewing a sock. We went to Fernhill Veterinary Practice on 13 October 2026.",
+   "invoice_date": "2026-05-15",
+   "invoice_pet_name": "Pepper",
+   "vet_notes": "Presenting complaint: Pepper has been vomiting, hunched and sore in the belly. Owner reports the first signs on 14 May 2026. Findings: Painful abdomen, pancreatic lipase raised. Treatment: Admitted for intravenous fluids, pain relief and anti-sickness medication for two days.",
+   "owner_statement": "Pepper has been vomiting, hunched and sore in the belly. We went to Fernhill Veterinary Practice on 15 May 2026.",
    "history_supplied": true,
    "lines": [
     {
@@ -8517,28 +8511,28 @@
     },
     {
      "line_no": 2,
-     "description": "Abdominal X-rays",
-     "amount": "287.27"
+     "description": "Blood tests including cPL",
+     "amount": "183.63"
     },
     {
      "line_no": 3,
-     "description": "General anaesthetic",
-     "amount": "415.55"
+     "description": "Abdominal ultrasound",
+     "amount": "464.51"
     },
     {
      "line_no": 4,
-     "description": "Enterotomy (foreign body removal)",
-     "amount": "1593.30"
+     "description": "Intravenous fluids, 2 days",
+     "amount": "575.55"
     },
     {
      "line_no": 5,
-     "description": "Hospitalisation, 1 night",
-     "amount": "260.80"
+     "description": "Hospitalisation, 2 nights",
+     "amount": "324.16"
     },
     {
      "line_no": 6,
-     "description": "Medication to take home",
-     "amount": "45.06"
+     "description": "Medication",
+     "amount": "80.40"
     }
    ]
   },
