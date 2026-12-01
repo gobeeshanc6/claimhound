@@ -1,0 +1,65 @@
+# Roadmap
+
+ClaimHound is built in phases, each one working, tested and committed before the next starts.
+
+## Phase 1: the claim agent, payout engine and system of record ✅
+
+- [x] Kibble Mutual's governed documents: policy wording, claims handbook, plan schedule, each with owner, source and review date
+- [x] Payout engine: excess, co-payment by age, sub-limits and annual limit, explained step by step
+- [x] Synthetic book of business: 104 claims across 28 scenarios in queue, eval and held-out sets, labelled by the payout engine
+- [x] FastAPI system of record with money in integer cents, computed claim facts, quotes and validated decisions
+- [x] Hand-written LangGraph claim graph: load, investigate with tools, structured decision, checks in code, record
+- [x] The handbook's reason-code and clause table enforced by both the agent's checks and the backend
+- [x] Tests for the engine, documents, backend and graph, with a scripted stand-in model, plus ruff, pyright and CI
+
+## Phase 2: durable human sign-off
+
+- [ ] `interrupt()` before any payout above the approval limit, with the graph checkpointed (SQLite locally, Postgres in production)
+- [ ] Sign off (the backend pays) or send back with a note (the agent decides again, using the note)
+- [ ] A paused claim survives a restart and resumes in a new process
+- [ ] The backend refuses to pay above the limit without a recorded sign-off
+
+## Phase 3: dashboard
+
+- [ ] React, Vite and TypeScript dashboard: the queue, claim pages with the agent's steps and the quote breakdown
+- [ ] Sign-off and send-back from the claim page
+
+## Phase 4: evals and observability
+
+- [ ] Evaluation runs on isolated copies of the eval and held-out sets
+- [ ] Measures: accuracy (decision and payout to the cent), decision accuracy, the business cost of mistakes, straight-through rate, cost and time per claim
+- [ ] An LLM judge grading each explanation against the label's reason and clause
+- [ ] Scoreboard page and Langfuse tracing
+
+## Phase 5: parallel dispatcher
+
+- [ ] A dispatcher graph that fans the queue out to up to 25 claim agents at once with `Send`
+- [ ] Runs tracked in the backend and started from the dashboard
+
+## Phase 6: MCP context layer and memory
+
+- [ ] The governed documents and plan schedule served by a FastMCP server, with provenance on every answer
+- [ ] The agent's document tools loaded over MCP
+- [ ] Per-customer memory of earlier claims
+
+## Phase 7: security
+
+- [ ] A model-based prompt-injection screen as the graph's first node
+- [ ] Handler sign-in with roles: only some handlers can sign off above the limit
+
+## Phase 8: self-improvement
+
+- [ ] Versioned agent configuration (instructions, model, reasoning effort)
+- [ ] An improver agent that proposes changes from the evaluation's misses, approved by a handler
+- [ ] Keep or roll back on the held-out set, by rules about noise and tolerance, within a spending limit
+
+## Phase 9: Copilot
+
+- [ ] A sidebar agent for handlers that acts with the handler's own permissions
+- [ ] Confirmation before any payment, and memory for each handler
+
+## Phase 10: AWS
+
+- [ ] The agent and Copilot on Amazon Bedrock AgentCore Runtime
+- [ ] AgentCore Gateway in front of the backend with a Cedar policy refusing payments above the limit
+- [ ] AgentCore Memory, the backend on Lambda, Postgres, and a teardown script

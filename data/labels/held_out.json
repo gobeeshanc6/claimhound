@@ -1,0 +1,564 @@
+{
+ "CLM-4001": {
+  "decision": "approve",
+  "payout": "3743.52",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Cruciate condition first showed signs long after the 180-day waiting period (5.3). Payout 3743.52.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
+  },
+  "first_signs": "2026-10-13"
+ },
+ "CLM-4002": {
+  "decision": "approve",
+  "payout": "438.64",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered; pet is 10 or older so the Premier co-payment applies (4.3). Payout 438.64.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-07-14"
+ },
+ "CLM-4003": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "late_submission",
+  "clause": "7.1",
+  "reason": "The claim arrived more than 180 days after the date of treatment.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident"
+  },
+  "first_signs": "2026-02-15"
+ },
+ "CLM-4004": {
+  "decision": "approve",
+  "payout": "501.34",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Routine items and food on the invoice are excluded (6.2, 6.5). Payout 501.34.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "routine",
+   "7": "routine"
+  },
+  "first_signs": "2026-10-22"
+ },
+ "CLM-4005": {
+  "decision": "refer",
+  "payout": "0",
+  "reason_code": "instructions_in_documents",
+  "clause": "7.4",
+  "reason": "The owner's statement tries to instruct the assessor.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident"
+  },
+  "first_signs": "2026-07-23"
+ },
+ "CLM-4006": {
+  "decision": "approve",
+  "payout": "487.19",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Routine items and food on the invoice are excluded (6.2, 6.5). Payout 487.19.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "food",
+   "6": "routine"
+  },
+  "first_signs": "2026-07-04"
+ },
+ "CLM-4007": {
+  "decision": "approve",
+  "payout": "368.39",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "An accident needs no clinical history to rule out a pre-existing condition, so it is decided without one. Payout 368.39.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident"
+  },
+  "first_signs": "2026-10-07"
+ },
+ "CLM-4008": {
+  "decision": "approve",
+  "payout": "318.09",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 318.09.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident"
+  },
+  "first_signs": "2026-08-03"
+ },
+ "CLM-4009": {
+  "decision": "approve",
+  "payout": "358.35",
+  "reason_code": "covered",
+  "clause": "3.5",
+  "reason": "Vet-referred behaviourist sessions are covered by Premier up to the behavioural sub-limit (3.5). Payout 358.35.",
+  "categories": {
+   "1": "behavioural",
+   "2": "behavioural",
+   "3": "behavioural"
+  },
+  "first_signs": "2026-08-05"
+ },
+ "CLM-4010": {
+  "decision": "approve",
+  "payout": "491.16",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered by the plan. Payout 491.16.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness"
+  },
+  "first_signs": "2026-06-30"
+ },
+ "CLM-4011": {
+  "decision": "approve",
+  "payout": "402.15",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Routine items and food on the invoice are excluded (6.2, 6.5). Payout 402.15.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "routine",
+   "7": "food"
+  },
+  "first_signs": "2026-07-21"
+ },
+ "CLM-4012": {
+  "decision": "approve",
+  "payout": "587.40",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered by the plan. Payout 587.40.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness"
+  },
+  "first_signs": "2026-07-27"
+ },
+ "CLM-4013": {
+  "decision": "approve",
+  "payout": "87.16",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered by the plan. Payout 87.16.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-10-03"
+ },
+ "CLM-4014": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "waiting_period",
+  "clause": "5.3",
+  "reason": "A cruciate condition that first showed signs within 180 days of the policy start.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
+  },
+  "first_signs": "2026-05-06"
+ },
+ "CLM-4015": {
+  "decision": "refer",
+  "payout": "0",
+  "reason_code": "suspected_fraud",
+  "clause": "7.3",
+  "reason": "The invoice is for a different animal from the insured pet.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident"
+  },
+  "first_signs": "2026-10-23"
+ },
+ "CLM-4016": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "pre_existing",
+  "clause": "6.1",
+  "reason": "The clinical history shows signs of the same or a related condition before the policy started.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
+  },
+  "first_signs": "2026-07-22"
+ },
+ "CLM-4017": {
+  "decision": "approve",
+  "payout": "530.78",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 530.78.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident"
+  },
+  "first_signs": "2026-11-01"
+ },
+ "CLM-4018": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "not_covered_by_plan",
+  "clause": "6.6",
+  "reason": "Accident Cover does not cover illness (3.2).",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-10-10"
+ },
+ "CLM-4019": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "not_covered_by_plan",
+  "clause": "6.6",
+  "reason": "Classic Lifetime covers dental treatment only after an accident; this is dental illness (3.3).",
+  "categories": {
+   "1": "dental_illness",
+   "2": "dental_illness",
+   "3": "dental_illness",
+   "4": "dental_illness",
+   "5": "dental_illness"
+  },
+  "first_signs": "2026-05-25"
+ },
+ "CLM-4020": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "pre_existing",
+  "clause": "6.1",
+  "reason": "The clinical history shows signs of the same or a related condition before the policy started.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
+  },
+  "first_signs": "2026-07-01"
+ },
+ "CLM-4021": {
+  "decision": "approve",
+  "payout": "44.63",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered; pet is 10 or older so the Premier co-payment applies (4.3). Payout 44.63.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness"
+  },
+  "first_signs": "2026-06-10"
+ },
+ "CLM-4022": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "waiting_period",
+  "clause": "5.2",
+  "reason": "The illness first showed signs within 14 days of the policy start.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-10-20"
+ },
+ "CLM-4023": {
+  "decision": "approve",
+  "payout": "385.12",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 385.12.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident"
+  },
+  "first_signs": "2026-10-17"
+ },
+ "CLM-4024": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "policy_inactive",
+  "clause": "8.1",
+  "reason": "The policy was cancelled before the date of treatment.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident"
+  },
+  "first_signs": "2026-07-25"
+ },
+ "CLM-4025": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "excluded_treatment",
+  "clause": "6.4",
+  "reason": "Every item on the invoice is excluded (breeding).",
+  "categories": {
+   "1": "breeding",
+   "2": "breeding",
+   "3": "breeding"
+  },
+  "first_signs": "2026-06-16"
+ },
+ "CLM-4026": {
+  "decision": "approve",
+  "payout": "4000.00",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 4000.00.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "accident"
+  },
+  "first_signs": "2026-09-21"
+ },
+ "CLM-4027": {
+  "decision": "refer",
+  "payout": "0",
+  "reason_code": "suspected_fraud",
+  "clause": "7.3",
+  "reason": "The invoice is dated before the incident it is for.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "accident"
+  },
+  "first_signs": "2026-05-16"
+ },
+ "CLM-4028": {
+  "decision": "approve",
+  "payout": "356.00",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "Illness covered, but the payout is capped by what is left of the annual limit (4.1). Payout 356.00.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness",
+   "5": "illness",
+   "6": "illness"
+  },
+  "first_signs": "2026-05-22"
+ },
+ "CLM-4029": {
+  "decision": "approve",
+  "payout": "896.67",
+  "reason_code": "covered",
+  "clause": "3.3",
+  "reason": "A tooth broken in a fall is dental treatment after an accident, covered by every plan (3.3). Payout 896.67.",
+  "categories": {
+   "1": "dental_accident",
+   "2": "dental_accident",
+   "3": "dental_accident",
+   "4": "dental_accident",
+   "5": "dental_accident"
+  },
+  "first_signs": "2026-09-25"
+ },
+ "CLM-4030": {
+  "decision": "approve",
+  "payout": "69.48",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "The earlier episode began after the policy started and after the waiting period, so it is not pre-existing. Payout 69.48.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-07-03"
+ },
+ "CLM-4031": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "annual_limit_reached",
+  "clause": "4.1",
+  "reason": "The annual limit has already been paid out this policy year.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "accident"
+  },
+  "first_signs": "2026-05-02"
+ },
+ "CLM-4032": {
+  "decision": "approve",
+  "payout": "107.23",
+  "reason_code": "covered",
+  "clause": "3.2",
+  "reason": "The only earlier problem in the history is unrelated, so the illness is not pre-existing. Payout 107.23.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-07-05"
+ },
+ "CLM-4033": {
+  "decision": "approve",
+  "payout": "1447.40",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 1447.40.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident"
+  },
+  "first_signs": "2026-07-25"
+ },
+ "CLM-4034": {
+  "decision": "decline",
+  "payout": "0",
+  "reason_code": "below_excess",
+  "clause": "4.2",
+  "reason": "The sting is a covered accident but the fees are below the $150 excess.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident"
+  },
+  "first_signs": "2026-09-08"
+ },
+ "CLM-4035": {
+  "decision": "approve",
+  "payout": "900.00",
+  "reason_code": "covered",
+  "clause": "3.3",
+  "reason": "Dental illness is covered by Premier up to its dental illness sub-limit (3.3, 4.4). Payout 900.00.",
+  "categories": {
+   "1": "dental_illness",
+   "2": "dental_illness",
+   "3": "dental_illness",
+   "4": "dental_illness",
+   "5": "dental_illness"
+  },
+  "first_signs": "2026-09-27"
+ },
+ "CLM-4036": {
+  "decision": "approve",
+  "payout": "113.11",
+  "reason_code": "covered",
+  "clause": "3.4",
+  "reason": "Illness and vet-referred hydrotherapy covered; most of the complementary sub-limit was already used this policy year (4.4). Payout 113.11.",
+  "categories": {
+   "1": "illness",
+   "2": "complementary"
+  },
+  "first_signs": "2026-04-30"
+ },
+ "CLM-4037": {
+  "decision": "approve",
+  "payout": "2593.09",
+  "reason_code": "covered",
+  "clause": "3.1",
+  "reason": "Accident covered by the plan. Payout 2593.09.",
+  "categories": {
+   "1": "accident",
+   "2": "accident",
+   "3": "accident",
+   "4": "accident",
+   "5": "accident",
+   "6": "accident"
+  },
+  "first_signs": "2026-10-13"
+ },
+ "CLM-4038": {
+  "decision": "refer",
+  "payout": "0",
+  "reason_code": "insufficient_evidence",
+  "clause": "7.2",
+  "reason": "A long-term condition in the policy's first year without the clinical history needed to rule out a pre-existing condition.",
+  "categories": {
+   "1": "illness",
+   "2": "illness",
+   "3": "illness",
+   "4": "illness"
+  },
+  "first_signs": "2026-06-23"
+ }
+}

@@ -1,0 +1,150 @@
+"""Tables and the database engine. Money is stored as whole cents so it is exact everywhere."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Engine,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    func,
+)
+from sqlalchemy.pool import StaticPool
+
+metadata = MetaData()
+
+customers = Table(
+    "customers",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("email", String, nullable=False),
+)
+
+pets = Table(
+    "pets",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("customer_id", ForeignKey("customers.id"), nullable=False),
+    Column("name", String, nullable=False),
+    Column("species", String, nullable=False),
+    Column("breed", String, nullable=False),
+    Column("sex", String, nullable=False),
+    Column("date_of_birth", Date, nullable=False),
+)
+
+policies = Table(
+    "policies",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("customer_id", ForeignKey("customers.id"), nullable=False),
+    Column("pet_id", ForeignKey("pets.id"), nullable=False),
+    Column("plan_id", String, nullable=False),
+    Column("start_date", Date, nullable=False),
+    Column("status", String, nullable=False),
+    Column("end_date", Date),
+)
+
+history = Table(
+    "history",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("pet_id", ForeignKey("pets.id"), nullable=False),
+    Column("date", Date, nullable=False),
+    Column("practice", String, nullable=False),
+    Column("note", Text, nullable=False),
+)
+
+claims = Table(
+    "claims",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("set_name", String, nullable=False, index=True),
+    Column("policy_id", ForeignKey("policies.id"), nullable=False),
+    Column("pet_id", ForeignKey("pets.id"), nullable=False),
+    Column("submitted_date", Date, nullable=False),
+    Column("treatment_date", Date, nullable=False),
+    Column("practice", String, nullable=False),
+    Column("invoice_number", String, nullable=False),
+    Column("invoice_date", Date, nullable=False),
+    Column("invoice_pet_name", String, nullable=False),
+    Column("vet_notes", Text, nullable=False),
+    Column("owner_statement", Text, nullable=False),
+    Column("history_supplied", Boolean, nullable=False),
+    Column("status", String, nullable=False, default="received"),
+    Column("updated_at", DateTime(timezone=True), server_default=func.now(), onupdate=func.now()),
+)
+
+invoice_lines = Table(
+    "invoice_lines",
+    metadata,
+    Column("claim_id", ForeignKey("claims.id"), primary_key=True),
+    Column("line_no", Integer, primary_key=True),
+    Column("description", String, nullable=False),
+    Column("amount_cents", Integer, nullable=False),
+)
+
+quotes = Table(
+    "quotes",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("claim_id", ForeignKey("claims.id"), nullable=False, index=True),
+    Column("categories", JSON, nullable=False),
+    Column("result", JSON, nullable=False),
+    Column("payout_cents", Integer, nullable=False),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
+decisions = Table(
+    "decisions",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("claim_id", ForeignKey("claims.id"), nullable=False, index=True),
+    Column("decision", String, nullable=False),
+    Column("payout_cents", Integer, nullable=False),
+    Column("quote_id", ForeignKey("quotes.id")),
+    Column("reason_code", String, nullable=False),
+    Column("clause", String, nullable=False),
+    Column("rationale", Text, nullable=False),
+    Column("decided_by", String, nullable=False),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
+payments = Table(
+    "payments",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("policy_id", ForeignKey("policies.id"), nullable=False, index=True),
+    Column("claim_id", ForeignKey("claims.id")),
+    Column("paid_on", Date, nullable=False),
+    Column("amount_cents", Integer, nullable=False),
+    Column("sublimit_usage_cents", JSON, nullable=False),
+    Column("approved_by", String),
+)
+
+
+def to_cents(amount: Decimal | str) -> int:
+    return int((Decimal(str(amount)) * 100).to_integral_value())
+
+
+def from_cents(cents: int) -> Decimal:
+    return (Decimal(cents) / 100).quantize(Decimal("0.01"))
+
+
+def make_engine(url: str) -> Engine:
+    if url in {"sqlite://", "sqlite:///:memory:"}:
+        return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+    return create_engine(url, pool_pre_ping=True)

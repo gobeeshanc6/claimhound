@@ -1,0 +1,52 @@
+"""The agent's only way into the system of record: the backend's HTTP API."""
+
+from __future__ import annotations
+
+from typing import Any, Protocol
+
+import httpx
+
+from claimhound.config import Settings
+
+
+class BackendRejected(Exception):
+    """The backend refused a request; the message says why, in words the agent can act on."""
+
+
+class HTTPClient(Protocol):
+    """An httpx.Client, or FastAPI's TestClient when the backend runs in-process."""
+
+    def request(self, method: str, url: str, *, params: Any = None, json: Any = None) -> Any: ...
+
+
+class ClaimsAPI:
+    def __init__(self, http: HTTPClient) -> None:
+        self.http = http
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> ClaimsAPI:
+        return cls(
+            httpx.Client(
+                base_url=settings.api_url, headers={"X-API-Key": settings.api_key}, timeout=30.0
+            )
+        )
+
+    def queue(self, status: str = "received", set_name: str = "queue") -> list[dict[str, Any]]:
+        return self._call("GET", "/api/claims", params={"set": set_name, "status": status})
+
+    def claim(self, claim_id: str) -> dict[str, Any]:
+        return self._call("GET", f"/api/claims/{claim_id}")
+
+    def quote(self, claim_id: str, lines: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._call("POST", f"/api/claims/{claim_id}/quotes", json={"lines": lines})
+
+    def decide(self, claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
+        return self._call("POST", f"/api/claims/{claim_id}/decision", json=decision)
+
+    def _call(self, method: str, path: str, **kwargs: Any) -> Any:
+        response = self.http.request(method, path, **kwargs)
+        if response.status_code == 422:
+            detail = response.json().get("detail")
+            raise BackendRejected(detail if isinstance(detail, str) else str(detail))
+        response.raise_for_status()
+        return response.json()

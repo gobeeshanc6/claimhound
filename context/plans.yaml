@@ -1,0 +1,54 @@
+---
+title: Plan schedule
+owner: Product & Pricing
+source: Kibble Mutual product governance register, entry PG-2026-07
+last_reviewed: 2026-10-01
+version: 3
+---
+# The numbers every claim is settled against. The payout engine reads this file, so a change
+# here changes every quote: Product & Pricing own it and Claims Operations are told of each change.
+
+# Payouts above this need a claims handler's sign-off before they are paid (handbook section 6).
+approval_limit: 1000
+
+# Claims must reach us within this many days of the treatment date (wording 7.1).
+claim_time_limit_days: 180
+
+# Days from the policy start date before a condition can be covered (wording section 5).
+waiting_periods_days:
+  accident: 2
+  illness: 14
+  cruciate: 180
+
+plans:
+  ACCIDENT:
+    name: Accident Cover
+    annual_limit: 4000
+    excess: 75
+    covers: [accident, dental_accident]
+    sublimits: {}
+    co_payment: null
+
+  CLASSIC:
+    name: Classic Lifetime
+    annual_limit: 8000
+    excess: 150
+    covers: [accident, illness, dental_accident, complementary]
+    sublimits:
+      complementary: 500
+    co_payment:
+      from_age: 8
+      percent: 20
+
+  PREMIER:
+    name: Premier Lifetime
+    annual_limit: 15000
+    excess: 100
+    covers: [accident, illness, dental_accident, dental_illness, complementary, behavioural]
+    sublimits:
+      complementary: 1000
+      dental_illness: 1000
+      behavioural: 500
+    co_payment:
+      from_age: 10
+      percent: 15
