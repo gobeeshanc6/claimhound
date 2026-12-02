@@ -61,10 +61,11 @@ ClaimHound is built in phases, each one working, tested and committed before the
 - [x] Keep or roll back on the held-out set, by rules about noise and tolerance, within a spending limit
 - [ ] A live improvement round (needs about $1.50 of model calls)
 
-## Phase 9: Copilot
+## Phase 9: Copilot ✅
 
-- [ ] A sidebar agent for handlers that acts with the handler's own permissions
-- [ ] Confirmation before any payment, and memory for each handler
+- [x] A sidebar agent for handlers that acts with the handler's own permissions, never the agent's key
+- [x] Confirmation (`interrupt()`) before any sign-off or dispatch, and memory for each handler
+- [x] Tested live: explained a decision, asked to confirm, paid it under the handler's name
 
 ## Phase 10: AWS
 

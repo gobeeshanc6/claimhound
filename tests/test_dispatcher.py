@@ -108,6 +108,9 @@ def test_a_handler_dispatches_the_queue_through_the_agent_service(engine):
         def resume(self, thread_id: str, review: dict) -> None:
             raise NotImplementedError
 
+        def copilot(self, path: str, body: dict | None) -> dict:
+            raise NotImplementedError
+
         def improve(self, round_id: str) -> None:
             raise NotImplementedError
 

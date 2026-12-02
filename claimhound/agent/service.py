@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI
+from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
@@ -25,7 +26,10 @@ from claimhound.agent.client import ClaimsAPI
 from claimhound.agent.dispatcher import build_dispatcher, dispatch_config
 from claimhound.agent.graph import claim_graph_for
 from claimhound.config import settings
+from claimhound.copilot.graph import SessionStore, build_copilot, history_of, reply_of
+from claimhound.copilot.handler_api import HandlerAPI
 from claimhound.improver.graph import improver_for
+from claimhound.llm import chat_model
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +59,17 @@ class ImproverReview(BaseModel):
     handler: str = ""
 
 
+class CopilotMessage(BaseModel):
+    text: str
+    token: str
+    handler: dict[str, Any]
+
+
+class CopilotConfirm(BaseModel):
+    confirmed: bool
+    token: str
+
+
 class DispatchIn(BaseModel):
     dispatch_id: str
     max_agents: int = 10
@@ -64,11 +79,14 @@ def create_service(
     graph: CompiledStateGraph | None = None,
     api: ClaimsAPI | None = None,
     improver: CompiledStateGraph | None = None,
+    copilot: CompiledStateGraph | None = None,
+    sessions: SessionStore | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if graph is not None and api is not None:
             app.state.graph, app.state.api, app.state.improver = graph, api, improver
+            app.state.copilot, app.state.sessions = copilot, sessions
             yield
             return
         config = settings()
@@ -76,6 +94,10 @@ def create_service(
             app.state.api = ClaimsAPI.from_settings(config)
             app.state.graph = claim_graph_for(config, app.state.api, saver)
             app.state.improver = improver_for(config, app.state.api, saver)
+            app.state.sessions = SessionStore(lambda token: HandlerAPI.at(config.api_url, token))
+            app.state.copilot = build_copilot(
+                chat_model(config, config.copilot_model), app.state.sessions, checkpointer=saver
+            )
             yield
 
     service = FastAPI(title="ClaimHound agent service", lifespan=lifespan)
@@ -113,12 +135,43 @@ def create_service(
         )
         return {"thread_id": thread_id, "status": "resuming"}
 
+    @service.post("/copilot/threads/{thread_id}/messages")
+    def copilot_message(thread_id: str, body: CopilotMessage) -> dict[str, Any]:
+        return _converse(
+            service,
+            thread_id,
+            body.token,
+            {"messages": [HumanMessage(body.text)], "handler": body.handler},
+        )
+
+    @service.post("/copilot/threads/{thread_id}/confirm")
+    def copilot_confirm(thread_id: str, body: CopilotConfirm) -> dict[str, Any]:
+        return _converse(
+            service, thread_id, body.token, Command(resume={"confirmed": body.confirmed})
+        )
+
+    @service.get("/copilot/threads/{thread_id}")
+    def copilot_history(thread_id: str) -> dict[str, Any]:
+        snapshot = service.state.copilot.get_state(run_config(thread_id))
+        pending = [task.interrupts[0].value for task in snapshot.tasks if task.interrupts]
+        return {"turns": history_of(snapshot.values), "pending": pending[0] if pending else None}
+
     @service.post("/dispatches", status_code=202)
     def dispatch(body: DispatchIn, background: BackgroundTasks) -> dict[str, str]:
         background.add_task(_dispatch, service.state.graph, service.state.api, body)
         return {"dispatch_id": body.dispatch_id, "status": "working"}
 
     return service
+
+
+def _converse(service: FastAPI, thread_id: str, token: str, payload: Any) -> dict[str, Any]:
+    """One turn of a Copilot conversation, with the handler's session open only for the turn."""
+    sessions: SessionStore = service.state.sessions
+    sessions.open(thread_id, token)
+    try:
+        return reply_of(service.state.copilot.invoke(payload, run_config(thread_id)))
+    finally:
+        sessions.close(thread_id)
 
 
 def _dispatch(graph: CompiledStateGraph, api: ClaimsAPI, body: DispatchIn) -> None:

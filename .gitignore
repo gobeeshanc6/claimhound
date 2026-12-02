@@ -21,3 +21,6 @@ dashboard/dist/
 .vscode/
 .idea/
 .DS_Store
+
+# Local logs
+*.log

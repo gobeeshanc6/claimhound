@@ -169,6 +169,15 @@ memories = Table(
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
 )
 
+handler_notes = Table(
+    "handler_notes",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("handler_id", ForeignKey("handlers.id"), nullable=False, index=True),
+    Column("text", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+)
+
 dispatches = Table(
     "dispatches",
     metadata,

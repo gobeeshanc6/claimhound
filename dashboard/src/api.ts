@@ -210,6 +210,17 @@ export interface Round {
   proposal: AgentConfig | null
 }
 
+export interface CopilotReply {
+  reply: string
+  tools: string[]
+  pending: { action: string; question: string; claim_id?: string } | null
+}
+
+export interface CopilotTurn {
+  role: 'handler' | 'copilot'
+  text: string
+}
+
 export class ApiError extends Error {}
 
 const TOKEN = 'claimhound.token'
@@ -257,6 +268,13 @@ export const api = {
   dispatches: () => request<Dispatch[]>('/api/dispatches'),
   dispatch: (maxAgents: number) =>
     request<Dispatch>('/api/dispatches', { method: 'POST', body: JSON.stringify({ max_agents: maxAgents }) }),
+  newConversation: () => request<{ thread_id: string }>('/api/copilot/threads', { method: 'POST' }),
+  conversation: (thread: string) =>
+    request<{ turns: CopilotTurn[]; pending: CopilotReply['pending'] }>(`/api/copilot/threads/${thread}`),
+  talk: (thread: string, text: string) =>
+    request<CopilotReply>(`/api/copilot/threads/${thread}/messages`, { method: 'POST', body: JSON.stringify({ text }) }),
+  confirm: (thread: string, confirmed: boolean) =>
+    request<CopilotReply>(`/api/copilot/threads/${thread}/confirm`, { method: 'POST', body: JSON.stringify({ confirmed }) }),
   versions: () => request<AgentConfig[]>('/api/config/versions'),
   rounds: () => request<Round[]>('/api/improvement/rounds'),
   startRound: () => request<Round>('/api/improvement/rounds', { method: 'POST' }),

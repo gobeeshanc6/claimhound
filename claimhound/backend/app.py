@@ -11,10 +11,10 @@ from typing import Annotated, Any, Literal
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from sqlalchemy import Connection, Engine
+from pydantic import BaseModel, Field
+from sqlalchemy import Connection, Engine, select
 
-from claimhound.backend import auth, dispatches, evals, improvement, service
+from claimhound.backend import auth, db, dispatches, evals, improvement, service
 from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
@@ -95,6 +95,33 @@ Senior = Annotated[auth.Handler, Depends(senior)]
 Reader = Annotated[str, Depends(reader)]
 
 
+AuthHeader = Annotated[str, Header(alias="Authorization")]
+
+
+class CopilotText(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class CopilotAnswer(BaseModel):
+    confirmed: bool
+
+
+def _copilot(
+    request: Request, who: auth.Handler, thread_id: str, path: str, body: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Hand a handler's Copilot request to the agent service: only for the handler's own threads."""
+    if not thread_id.startswith(f"copilot-{who.id}-"):
+        raise HTTPException(status_code=404, detail="No such conversation.")
+    link: AgentLink | None = request.app.state.agent_link
+    if link is None:
+        raise HTTPException(status_code=503, detail="The agent service is not configured.")
+    return link.copilot(path, body)
+
+
+class Note(BaseModel):
+    text: str = Field(min_length=3, max_length=400)
+
+
 class ReviewBody(BaseModel):
     note: str = ""
 
@@ -143,6 +170,60 @@ def create_app(
     @app.get("/api/auth/me")
     def me(who: Handler) -> auth.Handler:
         return who
+
+    @app.get("/api/me/notes")
+    def my_notes(conn: Conn, who: Handler) -> list[Note]:
+        rows = conn.execute(
+            select(db.handler_notes)
+            .where(db.handler_notes.c.handler_id == who.id)
+            .order_by(db.handler_notes.c.id)
+        )
+        return [Note(text=row.text) for row in rows]
+
+    @app.post("/api/me/notes")
+    def add_note(conn: Conn, who: Handler, body: Note) -> Note:
+        conn.execute(db.handler_notes.insert().values(handler_id=who.id, text=body.text))
+        return body
+
+    @app.post("/api/copilot/threads")
+    def new_conversation(who: Handler) -> dict[str, str]:
+        return {"thread_id": f"copilot-{who.id}-{secrets.token_hex(4)}"}
+
+    @app.get("/api/copilot/threads/{thread_id}")
+    def conversation(request: Request, who: Handler, thread_id: str) -> dict[str, Any]:
+        return _copilot(request, who, thread_id, f"threads/{thread_id}", None)
+
+    @app.post("/api/copilot/threads/{thread_id}/messages")
+    def talk(
+        request: Request, who: Handler, authorization: AuthHeader, thread_id: str, body: CopilotText
+    ) -> dict[str, Any]:
+        return _copilot(
+            request,
+            who,
+            thread_id,
+            f"threads/{thread_id}/messages",
+            {
+                "text": body.text,
+                "token": _bearer(authorization),
+                "handler": who.model_dump(include={"name", "role"}),
+            },
+        )
+
+    @app.post("/api/copilot/threads/{thread_id}/confirm")
+    def confirm(
+        request: Request,
+        who: Handler,
+        authorization: AuthHeader,
+        thread_id: str,
+        body: CopilotAnswer,
+    ) -> dict[str, Any]:
+        return _copilot(
+            request,
+            who,
+            thread_id,
+            f"threads/{thread_id}/confirm",
+            {"confirmed": body.confirmed, "token": _bearer(authorization)},
+        )
 
     @app.get("/api/plans")
     def plans(_: Reader) -> Schedule:

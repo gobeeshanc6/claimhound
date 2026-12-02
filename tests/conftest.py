@@ -50,6 +50,10 @@ class RecordingLink:
     def improve(self, round_id: str) -> None:
         self.improving = round_id
 
+    def copilot(self, path: str, body: dict[str, Any] | None) -> dict[str, Any]:
+        self.copilot_calls = [*getattr(self, "copilot_calls", []), (path, body)]
+        return {"reply": "ok", "tools": [], "pending": None}
+
     def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None:
         self.improver_reviews = [*getattr(self, "improver_reviews", []), (thread_id, review)]
 

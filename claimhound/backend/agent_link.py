@@ -21,6 +21,8 @@ class AgentLink(Protocol):
 
     def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None: ...
 
+    def copilot(self, path: str, body: dict[str, Any] | None) -> dict[str, Any]: ...
+
 
 class HTTPAgentLink:
     """Posts the review to the agent service, which resumes the paused graph from its checkpoint."""
@@ -67,3 +69,14 @@ class HTTPAgentLink:
             response.raise_for_status()
         except httpx.HTTPError as error:
             log.warning("Could not resume improver thread %s: %s", thread_id, error)
+
+    def copilot(self, path: str, body: dict[str, Any] | None) -> dict[str, Any]:
+        """Pass a handler's Copilot request on to the agent service (GET when there is no body)."""
+        url = f"{self.base_url}/copilot/{path}"
+        response = (
+            httpx.post(url, json=body, timeout=180.0)
+            if body is not None
+            else httpx.get(url, timeout=30.0)
+        )
+        response.raise_for_status()
+        return response.json()

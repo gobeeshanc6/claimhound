@@ -36,6 +36,10 @@ class Settings(BaseSettings):
         default="anthropic/claude-haiku-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_SCREEN_MODEL"),
     )
+    copilot_model: str = Field(
+        default="anthropic/claude-haiku-5.5",
+        validation_alias=AliasChoices("CLAIMHOUND_COPILOT_MODEL"),
+    )
     improver_model: str = Field(
         default="anthropic/claude-sonnet-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_IMPROVER_MODEL"),

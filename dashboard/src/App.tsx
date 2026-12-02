@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, session, type Handler } from './api'
+import { Copilot } from './Copilot'
 import { useRoute } from './hooks'
 import { ClaimPage } from './pages/ClaimPage'
 import { EvalRunPage } from './pages/EvalRunPage'
@@ -12,6 +13,7 @@ export default function App() {
   const route = useRoute()
   const [handler, setHandler] = useState<Handler | null>(null)
   const [checked, setChecked] = useState(!session.token())
+  const [copilotOpen, setCopilotOpen] = useState(false)
 
   useEffect(() => {
     const signedOut = () => setHandler(null)
@@ -56,6 +58,9 @@ export default function App() {
           <a href="#/improvement" className={route.startsWith('#/improvement') ? 'active' : ''}>Improvement</a>
         </nav>
         <div className="who">
+          <button className={copilotOpen ? 'button small' : 'button small secondary'} onClick={() => setCopilotOpen((open) => !open)}>
+            Copilot
+          </button>
           <span>
             {handler.name} <span className="muted">· {handler.role === 'senior' ? 'Senior handler' : 'Handler'}</span>
           </span>
@@ -64,7 +69,8 @@ export default function App() {
           </button>
         </div>
       </header>
-      {page}
+      <div className={copilotOpen ? 'with-copilot' : undefined}>{page}</div>
+      {copilotOpen && <Copilot handler={handler} onClose={() => setCopilotOpen(false)} />}
     </>
   )
 }

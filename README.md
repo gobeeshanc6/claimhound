@@ -5,10 +5,10 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 8 of 10 are built: the claim agent, payout engine and system of record, durable
+> Status: phases 1 to 9 of 10 are built: the claim agent, payout engine and system of record, durable
 > human sign-off, the dashboard, evaluations, a parallel dispatcher, an MCP context layer with customer
-> memory, security (injection screening, handler sign-in and roles) and a self-improving agent. See the
-> [roadmap](docs/PLAN.md) for what comes next: a Copilot and AWS.
+> memory, security (injection screening, handler sign-in and roles), a self-improving agent and a Copilot
+> for claims handlers. Next: deployment on AWS Bedrock AgentCore ([roadmap](docs/PLAN.md)).
 
 ## Results
 
@@ -107,6 +107,25 @@ An agent that can pay money and reads documents written by strangers has to be b
 - **Money moves only through code paths that check.** The backend takes every payout from a quote the
   payout engine produced. The payment function itself refuses anything above the limit without a
   recorded sign-off.
+
+## The Copilot
+
+Claims handlers have a **Copilot** in the dashboard's sidebar, a third LangGraph agent. It can list the
+queue, explain a decision (the deciding fact and the clause), send claims to the claim agent, work the
+queue, send proposals back and sign off payouts. It also keeps notes on how each handler likes to work.
+
+- It acts **with the signed-in handler's own session**, never the claim agent's key. It can do exactly
+  what its handler can: a junior handler's Copilot is refused a large sign-off by the backend, just as
+  they would be.
+- Anything that moves or spends money (a sign-off, a dispatch) pauses the conversation with
+  `interrupt()` until the handler confirms in the chat.
+- Conversations are checkpointed threads that only their handler can open. The handler's session token
+  is held in memory for the length of each request and never written to a checkpoint.
+
+In a live run, Priya asked what was waiting, had the agent assess a $3,888 claim, and asked the Copilot
+to explain and sign it off. It explained the decision (cruciate condition, outside the 180-day waiting
+period, clause 3.2, $3,738.04 after the excess) and asked her to confirm. Once she did, it paid the
+claim, recorded under her name.
 
 ## Self-improvement
 
@@ -246,6 +265,7 @@ claimhound/
   agent/       the LangGraph claim graph, its tools, prompts, checkpoints, service and CLI
   evals/       scoring, the LLM judge, labels and the evaluation runner
   improver/    the improver agent and the keep-or-roll-back rule
+  copilot/     the handlers' Copilot and its handler-scoped API client
 dashboard/     the React dashboard
 context/       the governed documents themselves
 data/          the generated book of business and the labels
