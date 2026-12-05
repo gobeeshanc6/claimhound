@@ -20,9 +20,19 @@ def open_checkpointer(settings: Settings) -> Iterator[BaseCheckpointSaver]:
     url = settings.database_url
     if url.startswith("postgresql"):
         from langgraph.checkpoint.postgres import PostgresSaver
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
 
+        # A pool, because many claim agents checkpoint at once and a long-lived service outlives
+        # any single connection. Use a session-mode pooler or a direct connection: the saver
+        # prepares statements, which transaction-mode poolers can't keep.
         conninfo = url.replace("postgresql+psycopg://", "postgresql://", 1)
-        with PostgresSaver.from_conn_string(conninfo) as saver:
+        with ConnectionPool(
+            conninfo,
+            max_size=10,
+            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        ) as pool:
+            saver = PostgresSaver(pool)  # type: ignore[arg-type]
             saver.setup()
             yield saver
     else:

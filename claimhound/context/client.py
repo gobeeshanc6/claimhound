@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
+from collections.abc import Callable
 from functools import cache
 from typing import Any
 
@@ -21,8 +22,11 @@ from claimhound.config import settings
 
 
 class ContextClient:
-    def __init__(self, server: str | MCPServer, timeout: float = 60.0) -> None:
-        """`server` is the server's Streamable HTTP URL, or an MCPServer to connect to in-process."""
+    """A synchronous handle on an MCP server: the context layer, or the AgentCore Gateway."""
+
+    def __init__(self, server: str | MCPServer | Callable[[], Any], timeout: float = 60.0) -> None:
+        """`server` is a Streamable HTTP URL, an MCPServer to connect to in-process, or a function
+        returning a transport (to sign requests to a Gateway, for example)."""
         self.timeout = timeout
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, daemon=True)
@@ -37,11 +41,12 @@ class ContextClient:
             self._session.result()
         self.tools = self._run(self._connected().list_tools()).tools
 
-    async def _hold(self, server: str | MCPServer) -> None:
+    async def _hold(self, server: str | MCPServer | Callable[[], Any]) -> None:
         """Keep the session open in one task, as the MCP client's task groups require."""
         self._closing = asyncio.Event()
+        target = server if isinstance(server, str | MCPServer) else server()
         try:
-            async with Client(server) as client:
+            async with Client(target) as client:
                 self._client = client
                 self._ready.set()
                 await self._closing.wait()

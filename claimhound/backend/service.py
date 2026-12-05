@@ -218,9 +218,10 @@ def record_decision(
             raise Rejected(
                 "That quote pays nothing: a claim that pays nothing is declined, not approved."
             )
-        if decision.payout is not None and decision.payout != payout:
+        if decision.payout_cents is not None and decision.payout_cents != quote_row.payout_cents:
+            stated = db.from_cents(decision.payout_cents)
             raise Rejected(
-                f"The approval states ${decision.payout} but quote {quote_row.id} pays ${payout}."
+                f"The approval states ${stated} but quote {quote_row.id} pays ${payout}."
             )
     over_limit = decision.decision == Decision.APPROVE and payout > schedule().approval_limit
     if over_limit and not sign_off_request:

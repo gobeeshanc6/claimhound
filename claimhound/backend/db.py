@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -20,7 +21,7 @@ from sqlalchemy import (
     create_engine,
     func,
 )
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 metadata = MetaData()
 
@@ -260,4 +261,10 @@ def make_engine(url: str) -> Engine:
         return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
     if url.startswith("sqlite"):  # evaluations write from many threads at once: wait for the lock
         return create_engine(url, connect_args={"check_same_thread": False, "timeout": 30})
-    return create_engine(url, pool_pre_ping=True)
+    # Postgres. Connection poolers such as Supabase's don't keep prepared statements between
+    # transactions, so psycopg must not prepare any. On Lambda each instance serves one request at
+    # a time and may be frozen between them: open a connection per request instead of pooling.
+    options: dict = {"connect_args": {"prepare_threshold": None}, "pool_pre_ping": True}
+    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        options["poolclass"] = NullPool
+    return create_engine(url, **options)

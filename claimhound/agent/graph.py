@@ -129,7 +129,7 @@ def build_claim_graph(
         payout = quotes_in(state["messages"]).get(str(proposal.get("quote_id")))
         over_limit = False
         if proposal.get("decision") == Decision.APPROVE and payout is not None:
-            body["payout"] = payout
+            body["payout_cents"] = round(float(payout) * 100)
             limit = (state.get("claim") or {}).get("facts", {}).get("approval_limit", "1000")
             over_limit = float(payout) > float(limit)
         try:

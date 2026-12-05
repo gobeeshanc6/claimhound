@@ -158,8 +158,9 @@ class Quote(Payout):
 class DecisionIn(BaseModel):
     decision: Decision
     quote_id: str | None = None
-    # For an approval, the payout it approves: it must be the cited quote's payout.
-    payout: Decimal | None = None
+    # For an approval, the payout it approves in whole cents: it must be the cited quote's payout.
+    # Whole cents because policy engines such as Cedar compare integers, not decimals.
+    payout_cents: int | None = None
     reason_code: str
     clause: str
     rationale: str = Field(min_length=10)

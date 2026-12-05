@@ -20,6 +20,9 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "mcp>=2.3.0",
     "pyjwt>=2.15.1",
+    "mangum>=0.22.0",
+    "boto3>=1.44.19",
+    "bedrock-agentcore>=1.18",
 ]
 
 [dependency-groups]

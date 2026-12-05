@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Connection, Engine, select
 
 from claimhound.backend import auth, db, dispatches, evals, improvement, service
-from claimhound.backend.agent_link import AgentLink, HTTPAgentLink
+from claimhound.backend.agent_link import AgentCoreLink, AgentLink, HTTPAgentLink
 from claimhound.backend.db import make_engine
 from claimhound.backend.schemas import (
     ClaimFile,
@@ -141,8 +141,11 @@ def create_app(
     app = FastAPI(title="ClaimHound", summary="Kibble Mutual's claims system of record")
     app.state.engine = engine or make_engine(settings().database_url)
     app.state.agent_api_key = agent_api_key if agent_api_key is not None else settings().api_key
-    if agent_link is None and link_agent and settings().agent_service_url:
-        agent_link = HTTPAgentLink(settings().agent_service_url)
+    if agent_link is None and link_agent:
+        if settings().agent_runtime_arn:
+            agent_link = AgentCoreLink(settings().agent_runtime_arn)
+        elif settings().agent_service_url:
+            agent_link = HTTPAgentLink(settings().agent_service_url)
     app.state.agent_link = agent_link
     app.state.judge = judge
     app.state.secret = secret_key or settings().secret_key or secrets.token_hex(32)
@@ -235,20 +238,27 @@ def create_app(
     ) -> list[ClaimSummary]:
         return service.list_claims(conn, set_name=set, status=status)
 
-    @app.get("/api/claims/{claim_id}")
+    @app.get("/api/claims/{claim_id}", operation_id="getClaim", tags=["agent"])
     def claim(conn: Conn, _: Reader, claim_id: str) -> ClaimFile:
+        """The claim file: invoice, vet notes, owner's statement, clinical history, policy and plan,
+        and facts worked out in code."""
         return service.claim_file(conn, claim_id)
 
-    @app.get("/api/customers/{customer_id}/memories")
+    @app.get("/api/customers/{customer_id}/memories", operation_id="recallCustomer", tags=["agent"])
     def customer_memories(conn: Conn, _: Agent, customer_id: str) -> list[Memory]:
+        """What is remembered about a customer's earlier claims, oldest first."""
         return service.memories(conn, customer_id)
 
-    @app.post("/api/customers/{customer_id}/memories")
+    @app.post(
+        "/api/customers/{customer_id}/memories", operation_id="rememberCustomer", tags=["agent"]
+    )
     def remember(conn: Conn, _: Agent, customer_id: str, body: MemoryIn) -> Memory:
+        """Keep a one-line note about a decided claim in the customer's memory."""
         return service.remember(conn, customer_id, body)
 
-    @app.post("/api/claims/{claim_id}/quotes")
+    @app.post("/api/claims/{claim_id}/quotes", operation_id="quotePayout", tags=["agent"])
     def quote(conn: Conn, _: Agent, claim_id: str, body: QuoteRequest) -> Quote:
+        """Classify every invoice line and get the payout the payout engine works out."""
         return service.quote(conn, claim_id, body.lines)
 
     @app.post("/api/claims/{claim_id}/decision", operation_id="recordDecision", tags=["agent"])

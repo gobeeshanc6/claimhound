@@ -160,7 +160,7 @@ def test_an_approval_must_state_its_quotes_payout(client: TestClient):
         json={
             "decision": "approve",
             "quote_id": quote["id"],
-            "payout": "1.00",
+            "payout_cents": 100,
             "reason_code": "covered",
             "clause": label["clause"],
             "rationale": "Paying a different amount.",

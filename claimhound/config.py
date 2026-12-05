@@ -63,6 +63,17 @@ class Settings(BaseSettings):
     checkpoint_path: str = Field(
         default="checkpoints.db", validation_alias=AliasChoices("CLAIMHOUND_CHECKPOINTS")
     )
+    # On AWS: the agent service's AgentCore Runtime, which the backend invokes instead of a URL.
+    agent_runtime_arn: str = Field(
+        default="", validation_alias=AliasChoices("CLAIMHOUND_AGENT_RUNTIME_ARN")
+    )
+    # On AWS: the AgentCore Gateway the claim agent reaches the backend through, its target's name
+    # (the prefix of its tools' names) and the region to sign requests for.
+    gateway_url: str = Field(default="", validation_alias=AliasChoices("CLAIMHOUND_GATEWAY_URL"))
+    gateway_target: str = Field(
+        default="claimhound-api", validation_alias=AliasChoices("CLAIMHOUND_GATEWAY_TARGET")
+    )
+    aws_region: str = Field(default="us-east-1", validation_alias=AliasChoices("AWS_REGION"))
     # The agent service, which the backend tells when a handler reviews a paused claim.
     agent_service_url: str = Field(
         default="", validation_alias=AliasChoices("CLAIMHOUND_AGENT_URL")

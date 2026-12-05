@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import uuid
 from typing import Any, Protocol
 
 import httpx
@@ -80,3 +82,66 @@ class HTTPAgentLink:
         )
         response.raise_for_status()
         return response.json()
+
+
+class AgentCoreLink:
+    """Calls the agent service on Amazon Bedrock AgentCore Runtime, signed with the caller's IAM role.
+
+    Every request names its action (see `AgentOperations.handle`). Background work gets a fresh
+    session; a Copilot conversation keeps one session per thread, so its turns share a warm instance.
+    """
+
+    def __init__(self, runtime_arn: str, client: Any = None) -> None:
+        import boto3
+
+        self.runtime_arn = runtime_arn
+        self.client = client or boto3.client("bedrock-agentcore")
+
+    def start(self, claim_id: str) -> str:
+        return self._invoke({"action": "run_claim", "claim_id": claim_id})["thread_id"]
+
+    def resume(self, thread_id: str, review: dict[str, Any]) -> None:
+        self._quietly({"action": "resume", "thread_id": thread_id, "review": review})
+
+    def dispatch(self, dispatch_id: str, max_agents: int) -> None:
+        self._invoke({"action": "dispatch", "dispatch_id": dispatch_id, "max_agents": max_agents})
+
+    def improve(self, round_id: str) -> None:
+        self._invoke({"action": "improve", "round_id": round_id})
+
+    def resume_improver(self, thread_id: str, review: dict[str, Any]) -> None:
+        self._quietly({"action": "resume_improver", "thread_id": thread_id, "review": review})
+
+    def copilot(self, path: str, body: dict[str, Any] | None) -> dict[str, Any]:
+        _, thread_id, *rest = path.split("/")
+        action = {"messages": "copilot_message", "confirm": "copilot_confirm"}.get(
+            rest[0] if rest else "", "copilot_history"
+        )
+        return self._invoke(
+            {"action": action, "thread_id": thread_id, **(body or {})},
+            session=f"{thread_id}-conversation".ljust(40, "0"),
+        )
+
+    def _invoke(self, payload: dict[str, Any], session: str | None = None) -> dict[str, Any]:
+        response = self.client.invoke_agent_runtime(
+            agentRuntimeArn=self.runtime_arn,
+            runtimeSessionId=session or f"claimhound-{uuid.uuid4().hex}",  # at least 33 characters
+            payload=json.dumps(payload).encode(),
+            contentType="application/json",
+            accept="application/json",
+        )
+        answer = json.loads(response["response"].read())
+        if isinstance(answer, dict) and answer.get("error"):
+            raise RuntimeError(
+                f"The agent runtime refused {payload.get('action')}: {answer['error']}"
+            )
+        return answer
+
+    def _quietly(self, payload: dict[str, Any]) -> None:
+        """Like resume over HTTP: the handler's review is recorded whether or not this arrives."""
+        try:
+            self._invoke(payload)
+        except Exception as error:
+            log.warning(
+                "Could not reach the agent runtime for %s: %s", payload.get("action"), error
+            )
