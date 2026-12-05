@@ -95,13 +95,13 @@ def test_labelled_payouts_match_the_payout_engine(client: TestClient, set_name: 
             assert Decimal(quote["payout"]) == 0, claim_id
 
 
-def approve(client: TestClient, claim_id: str) -> dict:
+def approve(client: TestClient, claim_id: str, route: str = "decision") -> dict:
     label = labels("queue")[claim_id]
     quote = client.post(
         f"/api/claims/{claim_id}/quotes", json={"lines": true_categories(label)}
     ).json()
     return client.post(
-        f"/api/claims/{claim_id}/decision",
+        f"/api/claims/{claim_id}/{route}",
         json={
             "decision": "approve",
             "quote_id": quote["id"],
@@ -124,12 +124,49 @@ def test_approval_within_the_limit_is_paid(client: TestClient):
     assert Decimal(claim["facts"]["paid_this_policy_year"]) >= Decimal(outcome["payout"])
 
 
-def test_approval_over_the_limit_waits_for_sign_off(client: TestClient):
+def test_approval_over_the_limit_is_a_sign_off_request(client: TestClient):
     claim_id = find("queue", lambda lab: Decimal(lab["payout"]) > 1000)
-    outcome = approve(client, claim_id)
+    outcome = approve(client, claim_id, route="sign-off-requests")
     assert outcome["status"] == "awaiting_sign_off"
     assert outcome["needs_sign_off"] is True
     assert outcome["payment_id"] is None
+
+
+def test_a_direct_approval_over_the_limit_is_refused(client: TestClient):
+    claim_id = find("queue", lambda lab: Decimal(lab["payout"]) > 1000)
+    refused = approve(client, claim_id)
+    assert "send it as a sign-off request" in refused["detail"]
+    assert client.get(f"/api/claims/{claim_id}").json()["status"] == "received"
+
+
+def test_a_sign_off_request_within_the_limit_is_refused(client: TestClient):
+    claim_id = find(
+        "queue", lambda lab: lab["decision"] == "approve" and Decimal(lab["payout"]) <= 1000
+    )
+    refused = approve(client, claim_id, route="sign-off-requests")
+    assert "Only approvals above the approval limit" in refused["detail"]
+
+
+def test_an_approval_must_state_its_quotes_payout(client: TestClient):
+    claim_id = find(
+        "queue", lambda lab: lab["decision"] == "approve" and Decimal(lab["payout"]) <= 1000
+    )
+    label = labels("queue")[claim_id]
+    quote = client.post(
+        f"/api/claims/{claim_id}/quotes", json={"lines": true_categories(label)}
+    ).json()
+    refused = client.post(
+        f"/api/claims/{claim_id}/decision",
+        json={
+            "decision": "approve",
+            "quote_id": quote["id"],
+            "payout": "1.00",
+            "reason_code": "covered",
+            "clause": label["clause"],
+            "rationale": "Paying a different amount.",
+        },
+    )
+    assert refused.status_code == 422 and "pays $" in refused.json()["detail"]
 
 
 def test_a_claim_is_decided_once(client: TestClient):

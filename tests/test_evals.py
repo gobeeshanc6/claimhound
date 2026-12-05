@@ -45,7 +45,8 @@ def decide_like_the_label(client: TestClient, copy_id: str, source_id: str, set_
         body["quote_id"] = client.post(
             f"/api/claims/{copy_id}/quotes", json={"lines": lines}
         ).json()["id"]
-    assert client.post(f"/api/claims/{copy_id}/decision", json=body).status_code == 200
+    route = "sign-off-requests" if label.payout > 1000 else "decision"
+    assert client.post(f"/api/claims/{copy_id}/{route}", json=body).status_code == 200
 
 
 def test_a_run_copies_the_set_without_touching_the_originals(evals_client: TestClient):

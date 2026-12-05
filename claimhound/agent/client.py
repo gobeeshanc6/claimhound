@@ -48,6 +48,9 @@ class ClaimsAPI:
     def decide(self, claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", f"/api/claims/{claim_id}/decision", json=decision)
 
+    def request_sign_off(self, claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
+        return self._call("POST", f"/api/claims/{claim_id}/sign-off-requests", json=decision)
+
     def start_eval(
         self, set_name: str, model: str, limit: int | None = None, version: int | None = None
     ) -> dict[str, Any]:

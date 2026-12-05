@@ -4,35 +4,54 @@
     {
       "Sid": "Identity",
       "Effect": "Allow",
-      "Action": ["sts:GetCallerIdentity"],
+      "Action": [
+        "sts:GetCallerIdentity",
+        "freetier:GetAccountPlanState"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "AgentCore",
       "Effect": "Allow",
-      "Action": ["bedrock-agentcore:*"],
+      "Action": [
+        "bedrock-agentcore:*"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "AgentCoreDeploysWithCloudFormation",
       "Effect": "Allow",
-      "Action": ["cloudformation:*"],
+      "Action": [
+        "cloudformation:*"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "CdkBootstrapRoles",
       "Effect": "Allow",
-      "Action": ["sts:AssumeRole"],
+      "Action": [
+        "sts:AssumeRole"
+      ],
       "Resource": "arn:aws:iam::*:role/cdk-*"
     },
     {
       "Sid": "ClaimHoundRoles",
       "Effect": "Allow",
       "Action": [
-        "iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:TagRole", "iam:UntagRole",
-        "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies",
-        "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:ListAttachedRolePolicies",
-        "iam:UpdateAssumeRolePolicy", "iam:PassRole"
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PassRole"
       ],
       "Resource": [
         "arn:aws:iam::*:role/cdk-*",
@@ -43,58 +62,94 @@
     {
       "Sid": "ServiceLinkedRolesAndListing",
       "Effect": "Allow",
-      "Action": ["iam:CreateServiceLinkedRole", "iam:ListRoles"],
+      "Action": [
+        "iam:CreateServiceLinkedRole",
+        "iam:ListRoles"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "ClaimHoundLambdas",
       "Effect": "Allow",
-      "Action": ["lambda:*"],
+      "Action": [
+        "lambda:*"
+      ],
       "Resource": "arn:aws:lambda:*:*:function:claimhound*"
     },
     {
       "Sid": "ListLambdas",
       "Effect": "Allow",
-      "Action": ["lambda:ListFunctions", "lambda:GetAccountSettings"],
+      "Action": [
+        "lambda:ListFunctions",
+        "lambda:GetAccountSettings"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "CdkAssets",
       "Effect": "Allow",
-      "Action": ["s3:*"],
-      "Resource": ["arn:aws:s3:::cdk-*", "arn:aws:s3:::cdk-*/*"]
+      "Action": [
+        "s3:*"
+      ],
+      "Resource": [
+        "arn:aws:s3:::cdk-*",
+        "arn:aws:s3:::cdk-*/*"
+      ]
     },
     {
       "Sid": "ListBuckets",
       "Effect": "Allow",
-      "Action": ["s3:ListAllMyBuckets"],
+      "Action": [
+        "s3:ListAllMyBuckets"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "CdkContainerRepositories",
       "Effect": "Allow",
-      "Action": ["ecr:*"],
+      "Action": [
+        "ecr:*"
+      ],
       "Resource": "arn:aws:ecr:*:*:repository/cdk-*"
     },
     {
       "Sid": "EcrLogin",
       "Effect": "Allow",
-      "Action": ["ecr:GetAuthorizationToken"],
+      "Action": [
+        "ecr:GetAuthorizationToken"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "CdkBootstrapParameters",
       "Effect": "Allow",
-      "Action": ["ssm:GetParameter", "ssm:GetParameters", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource"],
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:PutParameter",
+        "ssm:DeleteParameter",
+        "ssm:AddTagsToResource"
+      ],
       "Resource": "arn:aws:ssm:*:*:parameter/cdk-bootstrap/*"
     },
     {
       "Sid": "EncryptionKeysForCdkAndAgentCore",
       "Effect": "Allow",
       "Action": [
-        "kms:CreateKey", "kms:CreateAlias", "kms:DeleteAlias", "kms:DescribeKey", "kms:EnableKeyRotation",
-        "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:ScheduleKeyDeletion", "kms:TagResource",
-        "kms:ListAliases", "kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:CreateGrant"
+        "kms:CreateKey",
+        "kms:CreateAlias",
+        "kms:DeleteAlias",
+        "kms:DescribeKey",
+        "kms:EnableKeyRotation",
+        "kms:GetKeyPolicy",
+        "kms:PutKeyPolicy",
+        "kms:ScheduleKeyDeletion",
+        "kms:TagResource",
+        "kms:ListAliases",
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:CreateGrant"
       ],
       "Resource": "*"
     },
@@ -102,8 +157,12 @@
       "Sid": "SecretsForAgentCoreIdentityAndClaimHound",
       "Effect": "Allow",
       "Action": [
-        "secretsmanager:CreateSecret", "secretsmanager:PutSecretValue", "secretsmanager:GetSecretValue",
-        "secretsmanager:DescribeSecret", "secretsmanager:DeleteSecret", "secretsmanager:TagResource"
+        "secretsmanager:CreateSecret",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:DeleteSecret",
+        "secretsmanager:TagResource"
       ],
       "Resource": [
         "arn:aws:secretsmanager:*:*:secret:bedrock-agentcore-identity!*",
@@ -113,23 +172,35 @@
     {
       "Sid": "ListSecrets",
       "Effect": "Allow",
-      "Action": ["secretsmanager:ListSecrets"],
+      "Action": [
+        "secretsmanager:ListSecrets"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "Logs",
       "Effect": "Allow",
       "Action": [
-        "logs:DescribeLogGroups", "logs:DescribeLogStreams", "logs:CreateLogGroup", "logs:CreateLogStream",
-        "logs:PutLogEvents", "logs:GetLogEvents", "logs:FilterLogEvents", "logs:PutRetentionPolicy",
-        "logs:TagResource", "logs:StartLiveTail", "logs:StopLiveTail"
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:GetLogEvents",
+        "logs:FilterLogEvents",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:StartLiveTail",
+        "logs:StopLiveTail"
       ],
       "Resource": "*"
     },
     {
       "Sid": "DeleteClaimHoundLogs",
       "Effect": "Allow",
-      "Action": ["logs:DeleteLogGroup"],
+      "Action": [
+        "logs:DeleteLogGroup"
+      ],
       "Resource": [
         "arn:aws:logs:*:*:log-group:/aws/lambda/claimhound*",
         "arn:aws:logs:*:*:log-group:/aws/bedrock-agentcore/*"
@@ -138,7 +209,11 @@
     {
       "Sid": "SeeCosts",
       "Effect": "Allow",
-      "Action": ["budgets:ViewBudget", "ce:GetCostAndUsage", "tag:GetResources"],
+      "Action": [
+        "budgets:ViewBudget",
+        "ce:GetCostAndUsage",
+        "tag:GetResources"
+      ],
       "Resource": "*"
     }
   ]

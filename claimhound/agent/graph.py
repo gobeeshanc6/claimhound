@@ -126,8 +126,15 @@ def build_claim_graph(
         }
         body["thread_id"] = config.get("configurable", {}).get("thread_id")
         body["trace"] = trace_of(state["messages"])
+        payout = quotes_in(state["messages"]).get(str(proposal.get("quote_id")))
+        over_limit = False
+        if proposal.get("decision") == Decision.APPROVE and payout is not None:
+            body["payout"] = payout
+            limit = (state.get("claim") or {}).get("facts", {}).get("approval_limit", "1000")
+            over_limit = float(payout) > float(limit)
         try:
-            outcome = api.decide(state["claim_id"], body)
+            operation = api.request_sign_off if over_limit else api.decide
+            outcome = operation(state["claim_id"], body)
         except BackendRejected as rejected:
             return send_back(state, f"The claims system rejected that decision: {rejected}")
         if outcome.get("status") != "awaiting_sign_off":

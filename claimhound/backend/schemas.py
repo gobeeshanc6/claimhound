@@ -158,6 +158,8 @@ class Quote(Payout):
 class DecisionIn(BaseModel):
     decision: Decision
     quote_id: str | None = None
+    # For an approval, the payout it approves: it must be the cited quote's payout.
+    payout: Decimal | None = None
     reason_code: str
     clause: str
     rationale: str = Field(min_length=10)

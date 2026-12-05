@@ -251,9 +251,19 @@ def create_app(
     def quote(conn: Conn, _: Agent, claim_id: str, body: QuoteRequest) -> Quote:
         return service.quote(conn, claim_id, body.lines)
 
-    @app.post("/api/claims/{claim_id}/decision")
+    @app.post("/api/claims/{claim_id}/decision", operation_id="recordDecision", tags=["agent"])
     def decide(conn: Conn, who: Agent, claim_id: str, body: DecisionIn) -> Outcome:
+        """Record a decision on a claim: a decline, a referral, or an approval within the approval
+        limit, which is paid at once. Approvals above the limit must use requestSignOff instead."""
         return service.record_decision(conn, claim_id, body, decided_by=who)
+
+    @app.post(
+        "/api/claims/{claim_id}/sign-off-requests", operation_id="requestSignOff", tags=["agent"]
+    )
+    def request_sign_off(conn: Conn, who: Agent, claim_id: str, body: DecisionIn) -> Outcome:
+        """Record an approval above the approval limit. It is not paid: it waits for a senior
+        claims handler to sign it off or send it back."""
+        return service.record_decision(conn, claim_id, body, decided_by=who, sign_off_request=True)
 
     @app.post("/api/claims/{claim_id}/assess", status_code=202)
     def assess(request: Request, conn: Conn, _: Handler, claim_id: str) -> dict[str, str]:

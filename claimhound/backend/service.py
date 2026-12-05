@@ -188,8 +188,15 @@ def quote(conn: Connection, claim_id: str, categories: list[LineCategory]) -> Qu
 
 
 def record_decision(
-    conn: Connection, claim_id: str, decision: DecisionIn, decided_by: str
+    conn: Connection,
+    claim_id: str,
+    decision: DecisionIn,
+    decided_by: str,
+    sign_off_request: bool = False,
 ) -> Outcome:
+    """Record the agent's decision. An approval above the approval limit is a sign-off request, a
+    separate operation, so that anything in front of the API (the AgentCore Gateway's Cedar policy)
+    can refuse a direct approval above the limit by its payout alone."""
     claim = _claim_row(conn, claim_id)
     if claim.status != ClaimStatus.RECEIVED:
         raise Rejected(f"{claim_id} has already been decided ({claim.status}).")
@@ -211,6 +218,18 @@ def record_decision(
             raise Rejected(
                 "That quote pays nothing: a claim that pays nothing is declined, not approved."
             )
+        if decision.payout is not None and decision.payout != payout:
+            raise Rejected(
+                f"The approval states ${decision.payout} but quote {quote_row.id} pays ${payout}."
+            )
+    over_limit = decision.decision == Decision.APPROVE and payout > schedule().approval_limit
+    if over_limit and not sign_off_request:
+        raise Rejected(
+            f"An approval above the ${schedule().approval_limit} approval limit needs a handler's "
+            "sign-off: send it as a sign-off request, not a decision."
+        )
+    if sign_off_request and not over_limit:
+        raise Rejected("Only approvals above the approval limit need a sign-off request.")
 
     conn.execute(
         db.decisions.insert().values(
@@ -226,7 +245,7 @@ def record_decision(
         )
     )
 
-    needs_sign_off = decision.decision == Decision.APPROVE and payout > schedule().approval_limit
+    needs_sign_off = over_limit
     payment_id = None
     if decision.decision == Decision.APPROVE and not needs_sign_off:
         assert quote_row is not None
