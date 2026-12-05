@@ -35,6 +35,24 @@ def test_secrets_are_loaded_into_the_environment(monkeypatch: pytest.MonkeyPatch
     assert os.environ["DATABASE_URL"] == "already-set"  # an explicit setting wins
 
 
+def test_the_backend_finds_the_agent_runtime_in_ssm(monkeypatch: pytest.MonkeyPatch):
+    import boto3
+
+    class FakeSSM:
+        def get_parameter(self, Name: str) -> dict:
+            return {
+                "Parameter": {"Value": f"arn:aws:bedrock-agentcore:us-east-1:1:runtime/x ({Name})"}
+            }
+
+    clients = {"secretsmanager": FakeSecrets({}), "ssm": FakeSSM()}
+    monkeypatch.setattr(boto3, "client", lambda service: clients[service])
+    monkeypatch.setenv("CLAIMHOUND_SECRETS", "claimhound/app")
+    monkeypatch.setenv("CLAIMHOUND_AGENT_RUNTIME_PARAMETER", "/claimhound/agent-runtime-arn")
+    monkeypatch.delenv("CLAIMHOUND_AGENT_RUNTIME_ARN", raising=False)
+    load_secrets()
+    assert os.environ["CLAIMHOUND_AGENT_RUNTIME_ARN"].endswith("(/claimhound/agent-runtime-arn)")
+
+
 def test_nothing_is_loaded_without_a_secret_name(monkeypatch: pytest.MonkeyPatch):
     import boto3
 

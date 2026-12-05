@@ -4,7 +4,8 @@
 
 Only the operations tagged "agent" are included. The document is written as OpenAPI 3.0 with
 nullable fields rather than 3.1's `anyOf [..., null]`, and the authentication headers are left out of
-the operations' inputs: the Gateway adds the API key itself, from AgentCore Identity.
+the operations' inputs: the Gateway adds the agent's API key itself, as a bearer token, from
+AgentCore Identity.
 """
 
 from __future__ import annotations
@@ -16,6 +17,26 @@ from typing import Any
 from fastapi import FastAPI
 
 AUTH_HEADERS = {"x-api-key", "authorization"}
+# JSON Schema keywords that OpenAPI 3.0's schema objects don't allow (Pydantic emits some of them,
+# such as propertyNames for a dict keyed by an enum). No field in the API has any of these names.
+NOT_IN_OPENAPI_30 = {
+    "propertyNames",
+    "prefixItems",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "contentMediaType",
+    "contentEncoding",
+    "$schema",
+    "$defs",
+    "dependentRequired",
+    "dependentSchemas",
+    "if",
+    "then",
+    "else",
+    "contains",
+    "minContains",
+    "maxContains",
+}
 
 
 def agent_openapi(app: FastAPI, server_url: str) -> dict[str, Any]:
@@ -38,9 +59,9 @@ def agent_openapi(app: FastAPI, server_url: str) -> dict[str, Any]:
         "paths": paths,
         "components": {
             "schemas": {name: schemas[name] for name in sorted(used)},
-            "securitySchemes": {"apiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}},
+            "securitySchemes": {"agentKey": {"type": "http", "scheme": "bearer"}},
         },
-        "security": [{"apiKey": []}],
+        "security": [{"agentKey": []}],
     }
     return _to_openapi_30(document)
 
@@ -90,6 +111,11 @@ def _to_openapi_30(node: Any) -> Any:
                     return {**rest, "allOf": [only], "nullable": True}
                 return {**only, **rest, "nullable": True}
             return {**rest, "anyOf": real, "nullable": True}
+    for bound in ("Minimum", "Maximum"):  # 3.1's numeric exclusive bounds are 3.0's flags
+        value = node.get(f"exclusive{bound}")
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            node = {**node, bound.lower(): value, f"exclusive{bound}": True}
+    node = {key: value for key, value in node.items() if key not in NOT_IN_OPENAPI_30}
     if "const" in node:
         node = {**{k: v for k, v in node.items() if k != "const"}, "enum": [node["const"]]}
     if "examples" in node and isinstance(node["examples"], list):

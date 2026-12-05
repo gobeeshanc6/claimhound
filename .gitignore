@@ -24,3 +24,7 @@ dashboard/dist/
 
 # Local logs
 *.log
+
+# AWS deployment
+build/
+deploy/aws/outputs.json

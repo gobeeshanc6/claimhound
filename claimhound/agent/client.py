@@ -32,7 +32,7 @@ class ClaimsAPI:
     def from_settings(cls, settings: Settings) -> ClaimsAPI:
         return cls(
             httpx.Client(
-                base_url=settings.api_url, headers={"X-API-Key": settings.api_key}, timeout=30.0
+                base_url=settings.api_url, headers={"X-API-Key": settings.api_key}, timeout=120.0
             )
         )
 

@@ -62,6 +62,24 @@ def test_agent_routes_need_the_api_key(client: TestClient):
     assert response.status_code == 401
 
 
+def test_the_agent_key_may_come_as_a_bearer_token(client: TestClient):
+    """As the AgentCore Gateway sends it."""
+    from tests.conftest import AGENT_KEY
+
+    bare = TestClient(client.app)
+    lines = {"lines": [{"line_no": 1, "category": "illness"}]}
+    as_bearer = bare.post(
+        "/api/claims/CLM-2001/quotes", json=lines, headers={"Authorization": f"Bearer {AGENT_KEY}"}
+    )
+    assert as_bearer.status_code == 422  # authenticated: refused only for leaving lines out
+    wrong = bare.post(
+        "/api/claims/CLM-2001/quotes", json=lines, headers={"Authorization": "Bearer wrong"}
+    )
+    assert wrong.status_code == 401
+    claim = bare.get("/api/claims/CLM-2001", headers={"Authorization": f"Bearer {AGENT_KEY}"})
+    assert claim.status_code == 200
+
+
 def test_quote_must_classify_every_line(client: TestClient):
     response = client.post(
         "/api/claims/CLM-2001/quotes", json={"lines": [{"line_no": 1, "category": "illness"}]}

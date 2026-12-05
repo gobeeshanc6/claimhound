@@ -100,7 +100,7 @@ def _payment(payment: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     engine = db.make_engine(settings().database_url)
     seed(engine)
-    print(f"Seeded {settings().database_url}")
+    print(f"Seeded {engine.url.render_as_string(hide_password=True)}")
 
 
 if __name__ == "__main__":

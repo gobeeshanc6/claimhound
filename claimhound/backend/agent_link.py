@@ -93,9 +93,15 @@ class AgentCoreLink:
 
     def __init__(self, runtime_arn: str, client: Any = None) -> None:
         import boto3
+        from botocore.config import Config
 
         self.runtime_arn = runtime_arn
-        self.client = client or boto3.client("bedrock-agentcore")
+        # One attempt only: a retried invoke would start a claim run or a Copilot turn twice. The
+        # long read timeout covers a Copilot turn, which answers only when the model has finished.
+        self.client = client or boto3.client(
+            "bedrock-agentcore",
+            config=Config(read_timeout=300, retries={"total_max_attempts": 1}),
+        )
 
     def start(self, claim_id: str) -> str:
         return self._invoke({"action": "run_claim", "claim_id": claim_id})["thread_id"]

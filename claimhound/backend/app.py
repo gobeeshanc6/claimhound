@@ -51,9 +51,16 @@ def _bearer(authorization: str) -> str:
     return token if scheme.lower() == "bearer" else ""
 
 
-def agent(request: Request, x_api_key: Annotated[str, Header()] = "") -> str:
-    """The claim agent: the only caller allowed to quote, decide and keep memories."""
-    if not _is_agent(request, x_api_key):
+def agent(
+    request: Request,
+    x_api_key: Annotated[str, Header()] = "",
+    authorization: Annotated[str, Header()] = "",
+) -> str:
+    """The claim agent: the only caller allowed to quote, decide and keep memories.
+
+    Its key comes as X-API-Key, or as a bearer token, which is how the AgentCore Gateway sends it.
+    """
+    if not (_is_agent(request, x_api_key) or _is_agent(request, _bearer(authorization))):
         raise HTTPException(status_code=401, detail="A valid agent API key is required.")
     return "agent"
 
@@ -81,7 +88,7 @@ def reader(
     authorization: Annotated[str, Header()] = "",
 ) -> str:
     """Claim data is for the agent and signed-in handlers only: it holds customers' details."""
-    if _is_agent(request, x_api_key):
+    if _is_agent(request, x_api_key) or _is_agent(request, _bearer(authorization)):
         return "agent"
     return handler(request, authorization).name
 
