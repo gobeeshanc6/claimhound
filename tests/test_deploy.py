@@ -11,6 +11,13 @@ from claimhound.backend.db import make_engine
 from claimhound.secrets import load_secrets
 
 
+@pytest.fixture(autouse=True)
+def own_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """load_secrets writes to os.environ directly: give each test a copy, so nothing leaks into
+    later tests (a leaked runtime ARN makes the next app build an AgentCore client)."""
+    monkeypatch.setattr(os, "environ", dict(os.environ))
+
+
 class FakeSecrets:
     def __init__(self, values: dict) -> None:
         self.values = values
@@ -78,6 +85,7 @@ def test_the_lambda_handler_serves_the_api(monkeypatch: pytest.MonkeyPatch, tmp_
     url = f"sqlite:///{tmp_path / 'lambda.db'}"
     seed(make_engine(url))
     monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.delenv("CLAIMHOUND_AGENT_RUNTIME_ARN", raising=False)
     settings.cache_clear()
     import importlib
 
