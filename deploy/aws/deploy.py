@@ -202,15 +202,13 @@ def step_deploy() -> None:
 
 
 def step_seed() -> None:
-    """Load the book of business into the deployed database (dropping ClaimHound's tables first)."""
-    values = env()
+    """Load the book of business into the deployed database (dropping ClaimHound's tables first),
+    and create the agent's checkpoint tables, which the runtime doesn't do itself."""
+    database = {**os.environ, "DATABASE_URL": env()["AWS_DATABASE_URL"]}
+    run([sys.executable, "-m", "claimhound.agent.checkpoints"], env=database)
     run(
         [sys.executable, "-m", "claimhound.backend.seed"],
-        env={
-            **os.environ,
-            "DATABASE_URL": values["AWS_DATABASE_URL"],
-            "CLAIMHOUND_HANDLER_PASSWORD": handler_password(),
-        },
+        env={**database, "CLAIMHOUND_HANDLER_PASSWORD": handler_password()},
     )
 
 
@@ -236,18 +234,16 @@ def step_smoke() -> None:
 def step_teardown() -> None:
     account = boto3.client("sts", region_name=REGION).get_caller_identity()["Account"]
     cdk_env = {**os.environ, "CDK_DEFAULT_ACCOUNT": account, "CDK_DEFAULT_REGION": REGION}
-    runtime_id = outputs().get("RuntimeId") if OUTPUTS.exists() else None
     if (BUILD / "agent-api.json").exists():
         run(["npx", "cdk", "destroy", STACK, "--force"], cwd=CDK, env=cdk_env)
     else:
         boto3.client("cloudformation", region_name=REGION).delete_stack(StackName=STACK)
         print(f"Deleting stack {STACK} (no build here to synthesise it from).")
     logs = boto3.client("logs", region_name=REGION)
-    if runtime_id:
-        prefix = f"/aws/bedrock-agentcore/runtimes/{runtime_id}"
-        for group in logs.describe_log_groups(logGroupNamePrefix=prefix)["logGroups"]:
-            logs.delete_log_group(logGroupName=group["logGroupName"])
-            print(f"Deleted log group {group['logGroupName']}")
+    prefix = "/aws/bedrock-agentcore/runtimes/claimhound_agent-"  # every deploy's runtime
+    for group in logs.describe_log_groups(logGroupNamePrefix=prefix)["logGroups"]:
+        logs.delete_log_group(logGroupName=group["logGroupName"])
+        print(f"Deleted log group {group['logGroupName']}")
     client = boto3.client("secretsmanager", region_name=REGION)
     try:
         # Everything in it is a copy of .env, so nothing is lost by skipping the recovery window,

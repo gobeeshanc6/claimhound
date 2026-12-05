@@ -107,3 +107,34 @@ def test_the_lambda_handler_serves_the_api(monkeypatch: pytest.MonkeyPatch, tmp_
     assert response["statusCode"] == 200
     assert json.loads(response["body"]) == {"status": "ok"}
     settings.cache_clear()
+
+
+@pytest.mark.parametrize("setup", [True, False])
+def test_deployed_agents_leave_checkpoint_migrations_to_the_deploy(
+    monkeypatch: pytest.MonkeyPatch, setup: bool
+):
+    import langgraph.checkpoint.postgres as postgres
+    import psycopg_pool
+
+    from claimhound.agent.checkpoints import open_checkpointer
+    from claimhound.config import Settings
+
+    class FakePool:
+        def __init__(self, *args, **kwargs) -> None:
+            self.kwargs = kwargs
+
+        def __enter__(self) -> FakePool:
+            return self
+
+        def __exit__(self, *exc) -> None:
+            return None
+
+    migrated: list[bool] = []
+    monkeypatch.setattr(psycopg_pool, "ConnectionPool", FakePool)
+    monkeypatch.setattr(postgres.PostgresSaver, "setup", lambda self: migrated.append(True))
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@h:5432/db")
+    monkeypatch.setenv("CLAIMHOUND_CHECKPOINT_SETUP", str(setup).lower())
+    config = Settings()
+    with open_checkpointer(config):
+        pass
+    assert migrated == ([True] if setup else [])

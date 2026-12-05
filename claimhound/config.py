@@ -59,6 +59,11 @@ class Settings(BaseSettings):
         default="anthropic/claude-sonnet-5.5",
         validation_alias=AliasChoices("CLAIMHOUND_JUDGE_MODEL"),
     )
+    # Whether opening the Postgres checkpointer creates its tables. Deployed, migrations run once
+    # as a deploy step instead: many agent sessions starting at once would contend on them.
+    checkpoint_setup: bool = Field(
+        default=True, validation_alias=AliasChoices("CLAIMHOUND_CHECKPOINT_SETUP")
+    )
     # Local checkpoints for the claim graph when DATABASE_URL is SQLite.
     checkpoint_path: str = Field(
         default="checkpoints.db", validation_alias=AliasChoices("CLAIMHOUND_CHECKPOINTS")

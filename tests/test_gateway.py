@@ -126,3 +126,20 @@ def test_the_policy_refuses_a_direct_approval_above_the_limit(client: TestClient
 
 def test_orchestration_calls_still_go_straight_to_the_backend(through_gateway):
     assert len(through_gateway.queue()) == 28
+
+
+def test_a_policy_denial_reaches_the_agent_as_a_refusal(client: TestClient):
+    """The Gateway answers a call its policies deny with a protocol error, not a tool error."""
+    from mcp.shared.exceptions import MCPError
+
+    class DenyingGateway:
+        def __init__(self) -> None:
+            tool = type("Tool", (), {"name": f"{TARGET}___recordDecision", "input_schema": {}})
+            self.tools = [tool()]
+
+        def call(self, name: str, arguments: dict) -> str:
+            raise MCPError(code=-32002, message="Tool Execution Denied: policy enforcement")
+
+    api = GatewayClaimsAPI(ClaimsAPI(client), DenyingGateway(), TARGET)  # type: ignore[arg-type]
+    with pytest.raises(BackendRejected, match="Tool Execution Denied"):
+        api.decide("CLM-2001", {"decision": "approve"})

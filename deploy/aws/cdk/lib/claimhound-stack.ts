@@ -140,6 +140,7 @@ export class ClaimHoundStack extends Stack {
         CLAIMHOUND_API_URL: apiUrl,
         CLAIMHOUND_GATEWAY_URL: gateway.gatewayUrl!,
         CLAIMHOUND_GATEWAY_TARGET: TARGET,
+        CLAIMHOUND_CHECKPOINT_SETUP: 'false', // migrated once by `deploy.py seed`
       },
     });
     secret.grantRead(agent);

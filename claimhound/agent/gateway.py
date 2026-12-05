@@ -19,6 +19,7 @@ import httpx2
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
 from langchain_core.tools import ToolException
+from mcp.shared.exceptions import MCPError
 
 from claimhound.agent.client import BackendRejected, ClaimsAPI
 from claimhound.context.client import ContextClient
@@ -111,5 +112,7 @@ class GatewayClaimsAPI(ClaimsAPI):
                 arguments.update(body)
         try:
             return json.loads(self.gateway.call(name, arguments))
-        except ToolException as refused:
+        except ToolException as refused:  # the backend refused it
             raise BackendRejected(str(refused)) from None
+        except MCPError as denied:  # the Gateway refused it, e.g. a Cedar policy denied the call
+            raise BackendRejected(denied.message) from None

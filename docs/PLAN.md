@@ -69,6 +69,11 @@ ClaimHound is built in phases, each one working, tested and committed before the
 
 ## Phase 10: AWS
 
-- [ ] The agent and Copilot on Amazon Bedrock AgentCore Runtime
-- [ ] AgentCore Gateway in front of the backend with a Cedar policy refusing payments above the limit
-- [ ] AgentCore Memory, the backend on Lambda, Postgres, and a teardown script
+- [x] The agent, dispatcher, improver and Copilot on Amazon Bedrock AgentCore Runtime
+- [x] AgentCore Gateway in front of the agent's six operations, with Cedar policies naming each tool and
+  refusing any direct decision above the approval limit (tested live: denied)
+- [x] The backend and dashboard on Lambda, Postgres on Supabase, secrets in Secrets Manager: one CDK
+  stack with a deploy and teardown script ([docs/DEPLOY.md](DEPLOY.md))
+- [x] Tested live: 26 of 28 queue claims correct, 2 left for a handler, 0 wrong
+- Not used: AgentCore Memory. Customer memory stays in the system of record, reached through the
+  Gateway like every other agent operation, so it's audited and policy-checked with the rest

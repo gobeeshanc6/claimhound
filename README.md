@@ -5,10 +5,10 @@ An agentic claims platform for **Kibble Mutual**, a fictional pet insurer. A han
 wording, prices them with a deterministic payout engine and records audited decisions. Every rule and
 number it uses traces back to a governed document with an owner.
 
-> Status: phases 1 to 9 of 10 are built: the claim agent, payout engine and system of record, durable
-> human sign-off, the dashboard, evaluations, a parallel dispatcher, an MCP context layer with customer
-> memory, security (injection screening, handler sign-in and roles), a self-improving agent and a Copilot
-> for claims handlers. Next: deployment on AWS Bedrock AgentCore ([roadmap](docs/PLAN.md)).
+> Status: all 10 phases are built: the claim agent, payout engine and system of record, durable human
+> sign-off, the dashboard, evaluations, a parallel dispatcher, an MCP context layer with customer memory,
+> security (injection screening, handler sign-in and roles), a self-improving agent, a Copilot for claims
+> handlers, and deployment on AWS with Amazon Bedrock AgentCore ([roadmap](docs/PLAN.md)).
 
 ## Results
 
@@ -21,6 +21,15 @@ On 76 labelled claims (the eval and held-out sets), with Claude Haiku 5.5 as the
 
 The 10.5% not straight through are exactly the claims that should go to a handler. The claims are
 synthetic and the sets share scenarios. [How it's measured, and what the numbers don't show](docs/EVALS.md).
+
+## On AWS
+
+One CDK stack runs the backend and dashboard on Lambda, the agent service on **Amazon Bedrock AgentCore
+Runtime**, and the claim agent's six operations as MCP tools on an **AgentCore Gateway**. The Gateway
+signs into the backend with a key from AgentCore Identity and checks every call against **Cedar
+policies**, one of which refuses any direct approval above the $1,000 limit. Tested live: 8 agents in
+parallel worked the queue, 26 of 28 claims correct, 2 left for a handler, none wrong, for $0.26 of model
+calls. [Architecture, deploy steps, results and what the first deploys taught](docs/DEPLOY.md).
 
 ![A claim waiting for sign-off: the agent's decision, the clause it rests on, the payout engine's working and the classified invoice](docs/images/claim-page.jpg)
 
@@ -269,6 +278,7 @@ claimhound/
 dashboard/     the React dashboard
 context/       the governed documents themselves
 data/          the generated book of business and the labels
+deploy/aws/    the CDK stack, the deploy script and the IAM policy for deploying
 scripts/       the data generator
 tests/         unit and integration tests (no model calls)
 ```
